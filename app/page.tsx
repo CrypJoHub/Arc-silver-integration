@@ -1,0 +1,229 @@
+'use client'
+
+import { Header } from '@/components/header'
+import { PriceTicker } from '@/components/price-ticker'
+import { BridgeWidget } from '@/components/bridge-widget'
+import { SwapWidget } from '@/components/swap-widget'
+import { VaultStats } from '@/components/vault-stats'
+import { ProofOfReserve } from '@/components/proof-of-reserve'
+import { LiveChart } from '@/components/live-chart'
+import { TransactionFeed } from '@/components/transaction-feed'
+import { useWallet } from '@/hooks/use-wallet'
+import { useSilverPrice } from '@/hooks/use-silver-price'
+import { useBridge } from '@/hooks/use-bridge'
+import { useSwap } from '@/hooks/use-swap'
+import { useVaultStats } from '@/hooks/use-vault-stats'
+import { 
+  ArrowRight, 
+  Shield, 
+  Zap, 
+  Coins,
+  ExternalLink
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+
+export default function DominionSilverApp() {
+  const wallet = useWallet()
+  const silverPrice = useSilverPrice(1000)
+  const bridge = useBridge()
+  const swap = useSwap()
+  const vaultStats = useVaultStats()
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header 
+        wallet={wallet.wallet}
+        isConnecting={wallet.isConnecting}
+        onConnectSolana={wallet.connectSolana}
+        onConnectArc={wallet.connectArc}
+        onConnectEmail={() => wallet.connectWithEmail('user@example.com')}
+        onDisconnect={wallet.disconnect}
+      />
+
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Hero Section */}
+        <section className="mb-12 text-center">
+          <div className="mx-auto max-w-3xl space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm">
+              <Shield className="h-4 w-4 text-primary" />
+              <span className="text-muted-foreground">Architects Program</span>
+              <span className="text-primary">Silver-Standard Project</span>
+            </div>
+            
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl text-balance">
+              Bridge Silver to the{' '}
+              <span className="bg-gradient-to-r from-primary via-accent to-success bg-clip-text text-transparent">
+                Future of Finance
+              </span>
+            </h1>
+            
+            <p className="mx-auto max-w-2xl text-lg text-muted-foreground text-pretty">
+              Cross-chain silver-backed tokens powered by Circle CCTP. Bridge USDC from Solana to Arc 
+              and swap for DSLV tokens - each representing 1 gram of physical silver.
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <Button size="lg" className="gap-2" onClick={() => document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth' })}>
+                Start Bridging
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              <Button size="lg" variant="outline" className="gap-2" onClick={() => document.getElementById('proof')?.scrollIntoView({ behavior: 'smooth' })}>
+                View Proof of Reserve
+                <ExternalLink className="h-4 w-4" />
+              </Button>
+            </div>
+
+            {/* Key Stats */}
+            <div className="flex flex-wrap items-center justify-center gap-8 pt-4">
+              <div className="flex items-center gap-2">
+                <Zap className="h-5 w-5 text-success" />
+                <span className="text-sm text-muted-foreground">Sub-second finality</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-accent" />
+                <span className="text-sm text-muted-foreground">100% backed reserves</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Coins className="h-5 w-5 text-primary" />
+                <span className="text-sm text-muted-foreground">Native USDC gas</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Price Ticker */}
+        <section className="mb-8">
+          <PriceTicker 
+            price={silverPrice.price}
+            pricePerGram={silverPrice.pricePerGram}
+            isLive={silverPrice.isLive}
+            onToggleLive={silverPrice.toggleLive}
+          />
+        </section>
+
+        {/* Live Chart */}
+        <section className="mb-8">
+          <LiveChart 
+            priceHistory={silverPrice.priceHistory}
+            currentPrice={silverPrice.price.priceUsd}
+            isLive={silverPrice.isLive}
+          />
+        </section>
+
+        {/* Main Grid: Bridge + Swap + Feed */}
+        <section className="mb-8">
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Bridge Widget */}
+            <div className="lg:col-span-1">
+              <BridgeWidget 
+                wallet={wallet.wallet}
+                isLoading={bridge.isLoading}
+                currentTransaction={bridge.currentTransaction}
+                onGetQuote={bridge.getQuote}
+                onInitiateBridge={bridge.initiateBridge}
+                onClearTransaction={bridge.clearCurrentTransaction}
+              />
+            </div>
+
+            {/* Swap Widget */}
+            <div className="lg:col-span-1">
+              <SwapWidget 
+                wallet={wallet.wallet}
+                pricePerGram={silverPrice.pricePerGram}
+                isLoading={swap.isLoading}
+                currentSwap={swap.currentSwap}
+                onCalculateSilver={swap.calculateSilverAmount}
+                onExecuteSwap={swap.executeSwap}
+                onClearSwap={swap.clearCurrentSwap}
+                onUpdateBalance={wallet.updateBalance}
+              />
+            </div>
+
+            {/* Transaction Feed */}
+            <div className="lg:col-span-1">
+              <TransactionFeed />
+            </div>
+          </div>
+        </section>
+
+        {/* Vault Stats */}
+        <section className="mb-8">
+          <VaultStats 
+            stats={vaultStats.stats}
+            pricePerGram={silverPrice.pricePerGram}
+            isLoading={vaultStats.isLoading}
+            onRefresh={vaultStats.refresh}
+          />
+        </section>
+
+        {/* Proof of Reserve */}
+        <section className="mb-8">
+          <ProofOfReserve 
+            proofOfReserve={vaultStats.proofOfReserve}
+            stats={vaultStats.stats}
+          />
+        </section>
+
+        {/* Footer */}
+        <footer className="border-t border-border/50 pt-8 pb-12">
+          <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
+            <div className="flex items-center gap-3">
+              <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 ring-1 ring-primary/30">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  className="h-6 w-6 text-primary"
+                  strokeWidth="1.5"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 3L2 9l10 6 10-6-10-6z"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M2 17l10 6 10-6"
+                  />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M2 13l10 6 10-6"
+                  />
+                </svg>
+              </div>
+              <div>
+                <p className="font-semibold">Dominion Silver</p>
+                <p className="text-xs text-muted-foreground">Architects Program Project</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
+              <a href="#" className="hover:text-foreground transition-colors">Documentation</a>
+              <a href="#" className="hover:text-foreground transition-colors">GitHub</a>
+              <a href="#" className="hover:text-foreground transition-colors">Contracts</a>
+              <a href="#" className="hover:text-foreground transition-colors">Audit Reports</a>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5">
+                <div className="h-5 w-5 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
+                <span className="text-xs">Solana</span>
+              </div>
+              <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5">
+                <div className="h-5 w-5 rounded-full bg-accent" />
+                <span className="text-xs">Arc</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-8 text-center text-xs text-muted-foreground">
+            <p>Powered by Circle CCTP and Arc Network</p>
+            <p className="mt-1">Built for the Architects Program - Level 5 Submission</p>
+          </div>
+        </footer>
+      </main>
+    </div>
+  )
+}
