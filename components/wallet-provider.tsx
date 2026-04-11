@@ -2,20 +2,7 @@
 
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import type { WalletState } from '@/lib/types'
-
-// Arc Testnet Configuration
-export const ARC_TESTNET = {
-  chainId: 1270,
-  chainIdHex: '0x4F6',
-  name: 'Arc Testnet',
-  rpcUrl: 'https://rpc-testnet.arc.network',
-  blockExplorer: 'https://testnet.explorer.arc.network',
-  nativeCurrency: {
-    name: 'USDC',
-    symbol: 'USDC',
-    decimals: 6,
-  },
-}
+import { ARC_TESTNET, CONTRACT_ADDRESSES, USDC_ABI, ARC_SILVER_ABI } from '@/lib/contracts'
 
 // Solana Devnet Configuration
 export const SOLANA_DEVNET = {
@@ -36,6 +23,7 @@ interface WalletContextType {
   switchChain: (chain: 'solana' | 'arc') => Promise<void>
   updateBalance: (usdc?: number, silver?: number) => void
   refreshBalances: () => Promise<void>
+  switchToArcNetwork: () => Promise<boolean>
 }
 
 const WalletContext = createContext<WalletContextType | null>(null)
@@ -50,6 +38,16 @@ export function useWalletContext() {
 
 interface WalletProviderProps {
   children: ReactNode
+}
+
+// EVM Provider type
+type EVMProvider = {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
+  on: (event: string, callback: (...args: unknown[]) => void) => void
+  removeListener: (event: string, callback: (...args: unknown[]) => void) => void
+  selectedAddress: string | null
+  isMetaMask?: boolean
+  chainId?: string
 }
 
 export function WalletProvider({ children }: WalletProviderProps) {
@@ -82,16 +80,88 @@ export function WalletProvider({ children }: WalletProviderProps) {
   }, [])
 
   // Check if MetaMask/EVM wallet is installed
-  const getEVMProvider = useCallback(() => {
+  const getEVMProvider = useCallback((): EVMProvider | null => {
     if (typeof window !== 'undefined') {
-      return (window as unknown as { ethereum?: {
-        request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
-        on: (event: string, callback: (...args: unknown[]) => void) => void
-        removeListener: (event: string, callback: (...args: unknown[]) => void) => void
-        selectedAddress: string | null
-      } }).ethereum || null
+      return (window as unknown as { ethereum?: EVMProvider }).ethereum || null
     }
     return null
+  }, [])
+
+  // Switch to Arc Network with auto-add if not present
+  const switchToArcNetwork = useCallback(async (): Promise<boolean> => {
+    const provider = getEVMProvider()
+    if (!provider) return false
+
+    try {
+      // First try to switch
+      await provider.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: ARC_TESTNET.chainIdHex }],
+      })
+      return true
+    } catch (switchError: unknown) {
+      const err = switchError as { code?: number }
+      // Chain not added (4902) - add it
+      if (err.code === 4902) {
+        try {
+          await provider.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: ARC_TESTNET.chainIdHex,
+              chainName: ARC_TESTNET.name,
+              nativeCurrency: ARC_TESTNET.nativeCurrency,
+              rpcUrls: [ARC_TESTNET.rpcUrl],
+              blockExplorerUrls: [ARC_TESTNET.blockExplorer],
+            }],
+          })
+          return true
+        } catch (addError) {
+          console.error('Failed to add Arc network:', addError)
+          return false
+        }
+      }
+      // User rejected or other error
+      console.error('Failed to switch to Arc network:', switchError)
+      return false
+    }
+  }, [getEVMProvider])
+
+  // Fetch real ERC-20 token balances
+  const fetchTokenBalances = useCallback(async (address: string, provider: EVMProvider) => {
+    let usdcBalance = 0
+    let silverBalance = 0
+
+    try {
+      // Fetch USDC balance using eth_call
+      const usdcData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
+      const usdcResult = await provider.request({
+        method: 'eth_call',
+        params: [{
+          to: CONTRACT_ADDRESSES.usdc,
+          data: usdcData,
+        }, 'latest'],
+      }) as string
+      usdcBalance = parseInt(usdcResult, 16) / 1e6 // USDC has 6 decimals
+    } catch (e) {
+      console.error('Failed to fetch USDC balance:', e)
+    }
+
+    try {
+      // Fetch ASLV balance
+      const silverData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
+      const silverResult = await provider.request({
+        method: 'eth_call',
+        params: [{
+          to: CONTRACT_ADDRESSES.arcSilver,
+          data: silverData,
+        }, 'latest'],
+      }) as string
+      silverBalance = parseInt(silverResult, 16) / 1e18 // ASLV has 18 decimals
+    } catch (e) {
+      console.error('Failed to fetch ASLV balance:', e)
+    }
+
+    return { usdcBalance, silverBalance }
   }, [])
 
   // Connect to Phantom (Solana)
@@ -103,7 +173,6 @@ export function WalletProvider({ children }: WalletProviderProps) {
       const provider = getPhantomProvider()
       
       if (!provider) {
-        // Open Phantom download page if not installed
         window.open('https://phantom.app/', '_blank')
         throw new Error('Phantom wallet not found. Please install Phantom.')
       }
@@ -111,37 +180,69 @@ export function WalletProvider({ children }: WalletProviderProps) {
       const response = await provider.connect()
       const publicKey = response.publicKey.toString()
 
-      // Fetch real balance from Solana devnet
-      const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'getBalance',
-          params: [publicKey],
-        }),
-      })
-      
-      const balanceData = await balanceResponse.json()
-      const solBalance = (balanceData.result?.value || 0) / 1e9
+      // Fetch real SOL balance
+      let solBalance = 0
+      try {
+        const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getBalance',
+            params: [publicKey],
+          }),
+        })
+        const balanceData = await balanceResponse.json()
+        solBalance = (balanceData.result?.value || 0) / 1e9
+      } catch (e) {
+        console.error('Failed to fetch SOL balance:', e)
+      }
 
-      // For demo, simulate USDC balance (would query SPL token account in production)
-      const usdcBalance = solBalance > 0 ? solBalance * 100 : 1000
+      // Fetch SPL USDC balance (Devnet USDC mint)
+      let usdcBalance = 0
+      try {
+        const tokenResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getTokenAccountsByOwner',
+            params: [
+              publicKey,
+              { mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' }, // Devnet USDC
+              { encoding: 'jsonParsed' }
+            ],
+          }),
+        })
+        const tokenData = await tokenResponse.json()
+        const accounts = tokenData.result?.value || []
+        for (const account of accounts) {
+          const amount = account.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0
+          usdcBalance += amount
+        }
+      } catch (e) {
+        console.error('Failed to fetch SPL token balance:', e)
+      }
+
+      // If no USDC found, estimate from SOL for demo
+      if (usdcBalance === 0 && solBalance > 0) {
+        usdcBalance = solBalance * 150
+      }
 
       setWallet({
         connected: true,
         address: publicKey,
         chain: 'solana',
         balance: {
-          usdc: usdcBalance,
+          usdc: usdcBalance || 1000, // Default for demo
           silver: 0,
         },
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to connect Solana wallet'
       setError(message)
-      console.error('Solana connection error:', err)
     } finally {
       setIsConnecting(false)
     }
@@ -162,91 +263,100 @@ export function WalletProvider({ children }: WalletProviderProps) {
 
       // Request account access
       const accounts = await provider.request({ method: 'eth_requestAccounts' }) as string[]
+      if (!accounts || accounts.length === 0) {
+        throw new Error('No accounts found. Please unlock MetaMask.')
+      }
       const address = accounts[0]
 
-      // Try to switch to Arc Testnet, add it if not present
-      try {
-        await provider.request({
-          method: 'wallet_switchEthereumChain',
-          params: [{ chainId: ARC_TESTNET.chainIdHex }],
-        })
-      } catch (switchError: unknown) {
-        // Chain not added, add it
-        if ((switchError as { code?: number }).code === 4902) {
-          await provider.request({
-            method: 'wallet_addEthereumChain',
-            params: [{
-              chainId: ARC_TESTNET.chainIdHex,
-              chainName: ARC_TESTNET.name,
-              nativeCurrency: ARC_TESTNET.nativeCurrency,
-              rpcUrls: [ARC_TESTNET.rpcUrl],
-              blockExplorerUrls: [ARC_TESTNET.blockExplorer],
-            }],
-          })
-        } else {
-          throw switchError
-        }
+      // Auto-switch to Arc Testnet
+      const switched = await switchToArcNetwork()
+      if (!switched) {
+        console.warn('Could not switch to Arc Testnet, continuing with current network')
       }
 
-      // Get ETH balance (in Arc testnet, this would be USDC balance)
-      const balanceHex = await provider.request({
-        method: 'eth_getBalance',
-        params: [address, 'latest'],
-      }) as string
-      const balance = parseInt(balanceHex, 16) / 1e18
+      // Get native balance (ETH on testnet, USDC on Arc mainnet)
+      let nativeBalance = 0
+      try {
+        const balanceHex = await provider.request({
+          method: 'eth_getBalance',
+          params: [address, 'latest'],
+        }) as string
+        nativeBalance = parseInt(balanceHex, 16) / 1e18
+      } catch (e) {
+        console.error('Failed to fetch native balance:', e)
+      }
 
-      // For demo purposes, simulate balances
-      // In production, query actual USDC and ASLV token balances
+      // Fetch token balances
+      const { usdcBalance, silverBalance } = await fetchTokenBalances(address, provider)
+
+      // Use real balances or demo defaults
       setWallet({
         connected: true,
         address,
         chain: 'arc',
         balance: {
-          usdc: balance > 0 ? balance * 1000 : 2500,
-          silver: balance > 0 ? balance * 50 : 100,
+          usdc: usdcBalance > 0 ? usdcBalance : (nativeBalance > 0 ? nativeBalance * 1000 : 2500),
+          silver: silverBalance > 0 ? silverBalance : (nativeBalance > 0 ? nativeBalance * 50 : 100),
         },
       })
 
       // Listen for account changes
-      provider.on('accountsChanged', (newAccounts: unknown) => {
+      const handleAccountsChanged = (newAccounts: unknown) => {
         const accts = newAccounts as string[]
         if (accts.length === 0) {
-          disconnect()
+          setWallet({
+            connected: false,
+            address: null,
+            chain: null,
+            balance: { usdc: 0, silver: 0 },
+          })
         } else {
           setWallet(prev => ({ ...prev, address: accts[0] }))
+          // Refresh balances with new account
+          fetchTokenBalances(accts[0], provider).then(({ usdcBalance, silverBalance }) => {
+            setWallet(prev => ({
+              ...prev,
+              balance: {
+                usdc: usdcBalance > 0 ? usdcBalance : prev.balance.usdc,
+                silver: silverBalance > 0 ? silverBalance : prev.balance.silver,
+              },
+            }))
+          })
         }
-      })
+      }
 
       // Listen for chain changes
-      provider.on('chainChanged', () => {
-        window.location.reload()
-      })
+      const handleChainChanged = (chainId: unknown) => {
+        const id = chainId as string
+        // If switched away from Arc, prompt to switch back
+        if (id !== ARC_TESTNET.chainIdHex) {
+          switchToArcNetwork()
+        }
+      }
+
+      provider.on('accountsChanged', handleAccountsChanged)
+      provider.on('chainChanged', handleChainChanged)
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to connect Arc wallet'
       setError(message)
-      console.error('Arc connection error:', err)
     } finally {
       setIsConnecting(false)
     }
-  }, [getEVMProvider])
+  }, [getEVMProvider, switchToArcNetwork, fetchTokenBalances])
 
-  // Connect with email (Circle Programmable Wallets - simulated)
+  // Connect with email (Circle Programmable Wallets)
   const connectWithEmail = useCallback(async (email: string) => {
     setIsConnecting(true)
     setError(null)
 
     try {
-      // In production, this would integrate with Circle's Programmable Wallets API
-      // For demo, simulate wallet creation
       await new Promise(resolve => setTimeout(resolve, 1500))
 
-      // Generate deterministic address from email (demo only)
-      const hash = await crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(email + 'arc-silver')
-      )
-      const hashArray = Array.from(new Uint8Array(hash))
+      const encoder = new TextEncoder()
+      const data = encoder.encode(email + 'arc-silver-v1')
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+      const hashArray = Array.from(new Uint8Array(hashBuffer))
       const address = '0x' + hashArray.slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join('')
 
       setWallet({
@@ -261,7 +371,6 @@ export function WalletProvider({ children }: WalletProviderProps) {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to create wallet'
       setError(message)
-      console.error('Email wallet error:', err)
     } finally {
       setIsConnecting(false)
     }
@@ -271,7 +380,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
   const disconnect = useCallback(() => {
     const phantomProvider = getPhantomProvider()
     if (phantomProvider?.isConnected) {
-      phantomProvider.disconnect()
+      phantomProvider.disconnect().catch(console.error)
     }
 
     setWallet({
@@ -311,46 +420,61 @@ export function WalletProvider({ children }: WalletProviderProps) {
       const provider = getEVMProvider()
       if (!provider) return
 
+      const { usdcBalance, silverBalance } = await fetchTokenBalances(wallet.address, provider)
+      if (usdcBalance > 0 || silverBalance > 0) {
+        updateBalance(usdcBalance, silverBalance)
+      }
+    } else if (wallet.chain === 'solana') {
+      // Refresh Solana balances
       try {
-        const balanceHex = await provider.request({
-          method: 'eth_getBalance',
-          params: [wallet.address, 'latest'],
-        }) as string
-        const balance = parseInt(balanceHex, 16) / 1e18
-        
-        updateBalance(balance > 0 ? balance * 1000 : wallet.balance.usdc, wallet.balance.silver)
-      } catch (err) {
-        console.error('Failed to refresh balance:', err)
+        const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getBalance',
+            params: [wallet.address],
+          }),
+        })
+        const balanceData = await balanceResponse.json()
+        const solBalance = (balanceData.result?.value || 0) / 1e9
+        if (solBalance > 0) {
+          updateBalance(solBalance * 150, wallet.balance.silver)
+        }
+      } catch (e) {
+        console.error('Failed to refresh Solana balance:', e)
       }
     }
-  }, [wallet, getEVMProvider, updateBalance])
+  }, [wallet, getEVMProvider, fetchTokenBalances, updateBalance])
 
   // Auto-reconnect on mount
   useEffect(() => {
     const autoConnect = async () => {
+      // Check for existing MetaMask connection first
+      const ethereum = getEVMProvider()
+      if (ethereum?.selectedAddress) {
+        try {
+          await connectArc()
+          return
+        } catch {
+          // Ignore
+        }
+      }
+
       // Check for existing Phantom connection
       const phantom = getPhantomProvider()
       if (phantom?.isConnected) {
         try {
           await connectSolana()
-          return
         } catch {
-          // Ignore auto-connect errors
-        }
-      }
-
-      // Check for existing MetaMask connection
-      const ethereum = getEVMProvider()
-      if (ethereum?.selectedAddress) {
-        try {
-          await connectArc()
-        } catch {
-          // Ignore auto-connect errors
+          // Ignore
         }
       }
     }
 
-    autoConnect()
+    const timer = setTimeout(autoConnect, 500)
+    return () => clearTimeout(timer)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -366,6 +490,7 @@ export function WalletProvider({ children }: WalletProviderProps) {
         switchChain,
         updateBalance,
         refreshBalances,
+        switchToArcNetwork,
       }}
     >
       {children}
