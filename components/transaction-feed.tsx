@@ -29,7 +29,7 @@ function generateMockTransaction(): Transaction {
     id: `tx_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
     type,
     amount: Math.floor(Math.random() * 5000) + 100,
-    token: type === 'bridge' ? 'USDC' : Math.random() > 0.5 ? 'USDC' : 'DSLV',
+    token: type === 'bridge' ? 'USDC' : Math.random() > 0.5 ? 'USDC' : 'ASLV',
     status: 'completed',
     timestamp: Date.now(),
     finality: Math.floor(Math.random() * 400) + 200, // 200-600ms

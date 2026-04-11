@@ -9,7 +9,7 @@ import "@openzeppelin/contracts/utils/Pausable.sol";
 
 /**
  * @title SilverSwap
- * @dev Exchange contract for swapping Arc native USDC to DominionSilver tokens.
+ * @dev Exchange contract for swapping Arc native USDC to ArcSilver (ASLV) tokens.
  * 
  * Arc Blockchain Features:
  * - Native USDC gas: Users pay gas in USDC, no separate gas token needed
@@ -82,7 +82,7 @@ contract SilverSwap is Ownable, ReentrancyGuard, Pausable {
     }
 
     /**
-     * @dev Swaps USDC for DominionSilver tokens.
+     * @dev Swaps USDC for ArcSilver (ASLV) tokens.
      * 
      * @param usdcAmount Amount of USDC to swap (6 decimals)
      * @param minSilverOut Minimum silver tokens expected (slippage protection)
@@ -134,7 +134,7 @@ contract SilverSwap is Ownable, ReentrancyGuard, Pausable {
     }
 
     /**
-     * @dev Swaps DominionSilver back to USDC.
+     * @dev Swaps ArcSilver (ASLV) back to USDC.
      * 
      * @param silverAmount Amount of silver tokens to swap (4 decimals)
      * @param minUsdcOut Minimum USDC expected (slippage protection)

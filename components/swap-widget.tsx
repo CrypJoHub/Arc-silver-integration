@@ -128,7 +128,7 @@ export function SwapWidget({
               Swap for Silver
             </CardTitle>
             <CardDescription className="mt-1">
-              Exchange USDC for DSLV tokens on Arc
+              Exchange USDC for ASLV tokens on Arc
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-success/10 px-3 py-1.5">
@@ -227,7 +227,7 @@ export function SwapWidget({
                       <div className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center">
                         <span className="text-[10px] font-bold text-primary">Ag</span>
                       </div>
-                      <span className="text-sm font-medium">DSLV</span>
+                      <span className="text-sm font-medium">ASLV</span>
                     </>
                   )}
                 </div>
@@ -274,7 +274,7 @@ export function SwapWidget({
                       <div className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center">
                         <span className="text-[10px] font-bold text-primary">Ag</span>
                       </div>
-                      <span className="text-sm font-medium">DSLV</span>
+                      <span className="text-sm font-medium">ASLV</span>
                     </>
                   ) : (
                     <>
@@ -295,7 +295,7 @@ export function SwapWidget({
           <div className="rounded-lg border border-border/30 bg-muted/20 p-3 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Price</span>
-              <span className="font-mono">1g DSLV = ${pricePerGram.toFixed(4)} USDC</span>
+              <span className="font-mono">1g ASLV = ${pricePerGram.toFixed(4)} USDC</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Swap Fee</span>
@@ -328,7 +328,7 @@ export function SwapWidget({
           ) : direction === 'buy' && parseFloat(usdcAmount) > wallet.balance.usdc ? (
             'Insufficient USDC'
           ) : direction === 'sell' && parseFloat(silverAmount) > wallet.balance.silver ? (
-            'Insufficient DSLV'
+            'Insufficient ASLV'
           ) : (
             direction === 'buy' ? 'Buy Silver' : 'Sell Silver'
           )}

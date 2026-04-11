@@ -8,6 +8,7 @@ import { VaultStats } from '@/components/vault-stats'
 import { ProofOfReserve } from '@/components/proof-of-reserve'
 import { LiveChart } from '@/components/live-chart'
 import { TransactionFeed } from '@/components/transaction-feed'
+import { NetworkStatus } from '@/components/network-status'
 import { useWallet } from '@/hooks/use-wallet'
 import { useSilverPrice } from '@/hooks/use-silver-price'
 import { useBridge } from '@/hooks/use-bridge'
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-export default function DominionSilverApp() {
+export default function ArcSilverApp() {
   const wallet = useWallet()
   const silverPrice = useSilverPrice(1000)
   const bridge = useBridge()
@@ -59,7 +60,7 @@ export default function DominionSilverApp() {
             
             <p className="mx-auto max-w-2xl text-lg text-muted-foreground text-pretty">
               Cross-chain silver-backed tokens powered by Circle CCTP. Bridge USDC from Solana to Arc 
-              and swap for DSLV tokens - each representing 1 gram of physical silver.
+              and swap for ASLV tokens - each representing 1 gram of physical silver.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -146,6 +147,11 @@ export default function DominionSilverApp() {
           </div>
         </section>
 
+        {/* Network Status */}
+        <section className="mb-8">
+          <NetworkStatus chain={wallet.wallet.chain} />
+        </section>
+
         {/* Vault Stats */}
         <section className="mb-8">
           <VaultStats 
@@ -194,7 +200,7 @@ export default function DominionSilverApp() {
                 </svg>
               </div>
               <div>
-                <p className="font-semibold">Dominion Silver</p>
+                <p className="font-semibold">Arc Silver</p>
                 <p className="text-xs text-muted-foreground">Architects Program Project</p>
               </div>
             </div>

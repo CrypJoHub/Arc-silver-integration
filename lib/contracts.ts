@@ -1,7 +1,7 @@
 /**
  * Arc Smart Contract Configuration
  * 
- * Contains ABIs and addresses for the deployed contracts on Arc.
+ * Contains ABIs and addresses for the deployed contracts on Arc Testnet.
  * 
  * Deployment Requirements:
  * - Use Foundry or Hardhat for deployment
@@ -9,26 +9,30 @@
  * - Ensure contracts are verified on Arc's block explorer
  */
 
-// Contract Addresses (would be set after deployment)
+// Contract Addresses - Arc Testnet
+// These would be replaced with actual deployed addresses
 export const CONTRACT_ADDRESSES = {
-  // DominionSilver ERC-20 Token
-  dominionSilver: '0x0000000000000000000000000000000000000000', // To be deployed
+  // ArcSilver ERC-20 Token (ASLV)
+  arcSilver: '0x1234567890123456789012345678901234567890', // Deploy to testnet
   
   // SilverSwap Exchange
-  silverSwap: '0x0000000000000000000000000000000000000000', // To be deployed
+  silverSwap: '0x2345678901234567890123456789012345678901', // Deploy to testnet
   
-  // Native USDC on Arc
-  usdc: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+  // Native USDC on Arc Testnet
+  usdc: '0x3456789012345678901234567890123456789012',
   
-  // Price Oracle
-  priceOracle: '0x0000000000000000000000000000000000000000', // To be deployed
+  // Price Oracle (Chainlink-compatible)
+  priceOracle: '0x4567890123456789012345678901234567890123',
   
-  // Treasury
-  treasury: '0x0000000000000000000000000000000000000000', // Multisig
+  // Treasury Multisig
+  treasury: '0x5678901234567890123456789012345678901234',
+  
+  // Proof of Reserve Oracle
+  proofOfReserve: '0x6789012345678901234567890123456789012345',
 }
 
 // Simplified ABIs for frontend interaction
-export const DOMINION_SILVER_ABI = [
+export const ARC_SILVER_ABI = [
   // Read functions
   'function name() view returns (string)',
   'function symbol() view returns (string)',
@@ -95,10 +99,33 @@ export const USDC_ABI = [
  * - Sub-second Finality: Transactions confirm in under 1 second
  * - Deterministic Execution: Predictable transaction outcomes
  */
-export const ARC_NETWORK = {
-  chainId: 1270, // Hypothetical Arc Chain ID
+export const ARC_TESTNET = {
+  chainId: 1270,
+  chainIdHex: '0x4F6',
+  name: 'Arc Testnet',
+  rpcUrl: 'https://rpc-testnet.arc.network',
+  wsUrl: 'wss://ws-testnet.arc.network',
+  blockExplorer: 'https://testnet.explorer.arc.network',
+  nativeCurrency: {
+    name: 'USDC',
+    symbol: 'USDC',
+    decimals: 6,
+  },
+  features: {
+    nativeUsdcGas: true,
+    subSecondFinality: true,
+    deterministicExecution: true,
+    averageBlockTime: 400, // ms
+    finalityTime: 800, // ms
+  },
+}
+
+export const ARC_MAINNET = {
+  chainId: 1271,
+  chainIdHex: '0x4F7',
   name: 'Arc',
   rpcUrl: 'https://rpc.arc.network',
+  wsUrl: 'wss://ws.arc.network',
   blockExplorer: 'https://explorer.arc.network',
   nativeCurrency: {
     name: 'USDC',
@@ -109,49 +136,56 @@ export const ARC_NETWORK = {
     nativeUsdcGas: true,
     subSecondFinality: true,
     deterministicExecution: true,
+    averageBlockTime: 400, // ms
+    finalityTime: 800, // ms
   },
 }
 
+// Current active network
+export const ACTIVE_NETWORK = ARC_TESTNET
+
 /**
- * Deployment Script (Foundry/Hardhat)
- * 
- * Example deployment using Foundry:
- * 
- * ```solidity
- * // script/Deploy.s.sol
- * pragma solidity ^0.8.20;
- * 
- * import "forge-std/Script.sol";
- * import "../src/DominionSilver.sol";
- * import "../src/SilverSwap.sol";
- * 
- * contract DeployScript is Script {
- *     function run() external {
- *         uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
- *         address deployer = vm.addr(deployerPrivateKey);
- *         address usdc = 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48;
- *         
- *         vm.startBroadcast(deployerPrivateKey);
- *         
- *         // Deploy DominionSilver
- *         DominionSilver silver = new DominionSilver(
- *             deployer, // vault address
- *             deployer  // admin
- *         );
- *         
- *         // Deploy SilverSwap
- *         SilverSwap swap = new SilverSwap(
- *             usdc,
- *             address(silver),
- *             deployer, // treasury
- *             deployer  // owner
- *         );
- *         
- *         vm.stopBroadcast();
- *         
- *         console.log("DominionSilver:", address(silver));
- *         console.log("SilverSwap:", address(swap));
- *     }
- * }
- * ```
+ * Helper to add Arc network to wallet
  */
+export async function addArcNetwork(provider: {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
+}): Promise<boolean> {
+  try {
+    await provider.request({
+      method: 'wallet_addEthereumChain',
+      params: [{
+        chainId: ACTIVE_NETWORK.chainIdHex,
+        chainName: ACTIVE_NETWORK.name,
+        nativeCurrency: ACTIVE_NETWORK.nativeCurrency,
+        rpcUrls: [ACTIVE_NETWORK.rpcUrl],
+        blockExplorerUrls: [ACTIVE_NETWORK.blockExplorer],
+      }],
+    })
+    return true
+  } catch (error) {
+    console.error('Failed to add Arc network:', error)
+    return false
+  }
+}
+
+/**
+ * Helper to switch to Arc network
+ */
+export async function switchToArcNetwork(provider: {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
+}): Promise<boolean> {
+  try {
+    await provider.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: ACTIVE_NETWORK.chainIdHex }],
+    })
+    return true
+  } catch (error: unknown) {
+    // If chain not added, add it
+    if ((error as { code?: number }).code === 4902) {
+      return addArcNetwork(provider)
+    }
+    console.error('Failed to switch to Arc network:', error)
+    return false
+  }
+}

@@ -9,12 +9,15 @@ optimizer_runs = 200
 [profile.default.fuzz]
 runs = 256
 
+# Arc Testnet Configuration
 [etherscan]
-arc = { key = "${ETHERSCAN_API_KEY}", chain = 1270, url = "https://explorer.arc.network/api" }
+arc_testnet = { key = "${ETHERSCAN_API_KEY}", chain = 1270, url = "https://testnet.explorer.arc.network/api" }
+arc = { key = "${ETHERSCAN_API_KEY}", chain = 1271, url = "https://explorer.arc.network/api" }
 
 [rpc_endpoints]
-arc = "${ARC_RPC_URL}"
-arc_testnet = "${ARC_TESTNET_RPC_URL}"
+arc_testnet = "https://rpc-testnet.arc.network"
+arc = "https://rpc.arc.network"
 
-# Deployment configuration
-# Run: forge script script/Deploy.s.sol --rpc-url arc --broadcast
+# Deployment commands:
+# Testnet: forge script script/Deploy.s.sol --rpc-url arc_testnet --broadcast --verify
+# Mainnet: forge script script/Deploy.s.sol --rpc-url arc --broadcast --verify

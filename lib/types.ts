@@ -1,4 +1,4 @@
-// Dominion Silver Types
+// Arc Silver Types
 
 export interface WalletState {
   connected: boolean
@@ -103,7 +103,7 @@ export interface BridgeQuote {
 }
 
 // Smart Contract ABIs (simplified for frontend)
-export interface DominionSilverToken {
+export interface ArcSilverToken {
   name: string
   symbol: string
   decimals: number

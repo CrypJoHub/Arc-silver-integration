@@ -127,7 +127,7 @@ export function VaultStats({
           <div className="rounded-lg border border-border/50 bg-gradient-to-br from-success/5 to-transparent p-4 space-y-2">
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
               <Coins className="h-3.5 w-3.5" />
-              DSLV Circulating
+              ASLV Circulating
             </div>
             <div className="text-2xl font-bold tabular-nums">
               {(stats.tokensCirculating / 1000).toFixed(1)}K

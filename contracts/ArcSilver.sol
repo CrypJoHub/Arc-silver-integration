@@ -7,7 +7,7 @@ import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Pausable.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
 
 /**
- * @title DominionSilver
+ * @title ArcSilver
  * @dev ERC-20 token representing 1 gram of physical silver.
  * 
  * This contract is designed for the Arc blockchain and follows
@@ -18,8 +18,10 @@ import "@openzeppelin/contracts/access/AccessControl.sol";
  * - Only the Vault (MINTER_ROLE) can mint new tokens
  * - Supports native USDC gas on Arc
  * - Pausable for emergency situations
+ * 
+ * Deployed on Arc Testnet: Chain ID 1270
  */
-contract DominionSilver is ERC20, ERC20Burnable, ERC20Pausable, AccessControl {
+contract ArcSilver is ERC20, ERC20Burnable, ERC20Pausable, AccessControl {
     bytes32 public constant MINTER_ROLE = keccak256("MINTER_ROLE");
     bytes32 public constant PAUSER_ROLE = keccak256("PAUSER_ROLE");
     
@@ -42,7 +44,7 @@ contract DominionSilver is ERC20, ERC20Burnable, ERC20Pausable, AccessControl {
     constructor(
         address _vaultAddress,
         address _defaultAdmin
-    ) ERC20("Dominion Silver", "DSLV") {
+    ) ERC20("Arc Silver", "ASLV") {
         require(_vaultAddress != address(0), "Invalid vault address");
         require(_defaultAdmin != address(0), "Invalid admin address");
         

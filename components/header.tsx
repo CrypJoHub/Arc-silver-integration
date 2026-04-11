@@ -86,7 +86,7 @@ export function Header({
           </div>
           <div className="flex flex-col">
             <span className="text-lg font-semibold tracking-tight text-foreground">
-              Dominion Silver
+              Arc Silver
             </span>
             <span className="text-xs text-muted-foreground">
               Cross-Chain Bridge
@@ -158,7 +158,7 @@ export function Header({
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">DSLV</span>
+                    <span className="text-xs text-muted-foreground">ASLV</span>
                     <span className="font-mono text-sm">
                       {wallet.balance.silver.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g
                     </span>

@@ -76,10 +76,10 @@ export function PriceTicker({
             <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-3xl">
               ${pricePerGram.toFixed(4)}
             </span>
-            <span className="text-sm text-primary">= 1 DSLV</span>
+            <span className="text-sm text-primary">= 1 ASLV</span>
           </div>
           <span className="text-xs text-muted-foreground">
-            1 DSLV token = 1g silver
+            1 ASLV token = 1g silver
           </span>
         </div>
 

@@ -14,10 +14,10 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Dominion Silver | Cross-Chain Silver Bridge',
-  description: 'Bridge USDC from Solana to Arc and swap for silver-backed tokens. Sub-second finality with proof of reserve verification.',
-  keywords: ['silver', 'crypto', 'bridge', 'solana', 'arc', 'USDC', 'precious metals', 'DeFi'],
-  authors: [{ name: 'Dominion Silver' }],
+  title: 'Arc Silver | Cross-Chain Silver Bridge',
+  description: 'Bridge USDC from Solana to Arc and swap for ASLV silver-backed tokens. Sub-second finality with proof of reserve verification.',
+  keywords: ['silver', 'crypto', 'bridge', 'solana', 'arc', 'USDC', 'precious metals', 'DeFi', 'ASLV'],
+  authors: [{ name: 'Arc Silver' }],
   generator: 'v0.app',
   icons: {
     icon: [
