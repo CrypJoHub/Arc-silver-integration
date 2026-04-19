@@ -28,7 +28,7 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
   }
 
   return (
-    <Card id="proof" className="overflow-hidden border-border/50 bg-card/50 backdrop-blur">
+    <Card id="proof" className="overflow-hidden bg-card shadow-soft-lg">
       <CardHeader className="border-b border-border/50">
         <div className="flex items-center justify-between">
           <div>

@@ -19,7 +19,7 @@ export function PriceTicker({
   const isPositive = price.change24h >= 0
 
   return (
-    <div className="relative overflow-hidden rounded-xl border border-border/50 bg-card p-4 sm:p-6">
+    <div className="relative overflow-hidden rounded-xl bg-card p-4 sm:p-6 shadow-soft-lg">
       {/* Background decoration */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5" />
       

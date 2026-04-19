@@ -34,7 +34,7 @@ export function LiveChart({ priceHistory, currentPrice, isLive }: LiveChartProps
   const avgPrice = priceHistory.reduce((a, b) => a + b, 0) / priceHistory.length
 
   return (
-    <Card className="overflow-hidden border-border/50 bg-card/50 backdrop-blur">
+    <Card className="overflow-hidden bg-card shadow-soft-lg">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
           <TrendingUp className="h-4 w-4" />
@@ -59,8 +59,8 @@ export function LiveChart({ priceHistory, currentPrice, isLive }: LiveChartProps
             >
               <defs>
                 <linearGradient id="priceGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="oklch(0.78 0.02 250)" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="oklch(0.78 0.02 250)" stopOpacity={0} />
+                  <stop offset="5%" stopColor="oklch(0.55 0.15 195)" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="oklch(0.55 0.15 195)" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <XAxis 
@@ -73,7 +73,7 @@ export function LiveChart({ priceHistory, currentPrice, isLive }: LiveChartProps
                 domain={[minPrice, maxPrice]}
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: 'oklch(0.60 0.015 250)', fontSize: 10 }}
+                tick={{ fill: 'oklch(0.45 0.01 250)', fontSize: 10 }}
                 tickFormatter={(value) => `$${value.toFixed(2)}`}
                 width={55}
               />
@@ -93,18 +93,18 @@ export function LiveChart({ priceHistory, currentPrice, isLive }: LiveChartProps
               />
               <ReferenceLine 
                 y={avgPrice} 
-                stroke="oklch(0.60 0.015 250)" 
+                stroke="oklch(0.45 0.01 250)" 
                 strokeDasharray="3 3"
                 strokeOpacity={0.5}
               />
               <Area
                 type="monotone"
                 dataKey="price"
-                stroke="oklch(0.78 0.02 250)"
+                stroke="oklch(0.55 0.15 195)"
                 strokeWidth={2}
                 fill="url(#priceGradient)"
                 dot={false}
-                activeDot={{ r: 4, fill: 'oklch(0.78 0.02 250)' }}
+                activeDot={{ r: 4, fill: 'oklch(0.55 0.15 195)' }}
               />
             </AreaChart>
           </ResponsiveContainer>

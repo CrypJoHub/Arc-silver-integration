@@ -92,8 +92,8 @@ export function BridgeWidget({
   }
 
   return (
-    <Card id="bridge" className="overflow-hidden border-border/50 bg-card/50 backdrop-blur">
-      <CardHeader className="border-b border-border/50 bg-gradient-to-r from-[#9945FF]/10 via-transparent to-accent/10">
+    <Card id="bridge" className="overflow-hidden bg-card shadow-soft-lg">
+      <CardHeader className="border-b border-border/30 bg-gradient-to-r from-[#9945FF]/5 via-transparent to-accent/5">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-xl">

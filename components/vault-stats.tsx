@@ -67,7 +67,7 @@ export function VaultStats({
   const totalValueUsd = stats.totalSilverGrams * pricePerGram
 
   return (
-    <Card id="vault" className="overflow-hidden border-border/50 bg-card/50 backdrop-blur">
+    <Card id="vault" className="overflow-hidden bg-card shadow-soft-lg">
       <CardHeader className="border-b border-border/50">
         <div className="flex items-center justify-between">
           <div>

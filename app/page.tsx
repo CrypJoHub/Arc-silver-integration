@@ -22,6 +22,7 @@ import {
   ExternalLink
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ARC_TESTNET } from '@/lib/contracts'
 
 export default function ArcSilverApp() {
   const wallet = useWallet()
@@ -29,6 +30,12 @@ export default function ArcSilverApp() {
   const bridge = useBridge()
   const swap = useSwap()
   const vaultStats = useVaultStats()
+
+  // Determine if on correct network (Arc Testnet)
+  const isCorrectNetwork = !wallet.wallet.connected || 
+    wallet.wallet.chain === 'solana' || 
+    (typeof window !== 'undefined' && 
+     (window as { ethereum?: { chainId?: string } }).ethereum?.chainId === ARC_TESTNET.chainIdHex)
 
   return (
     <div className="min-h-screen bg-background">
@@ -39,21 +46,23 @@ export default function ArcSilverApp() {
         onConnectArc={wallet.connectArc}
         onConnectEmail={() => wallet.connectWithEmail('user@example.com')}
         onDisconnect={wallet.disconnect}
+        onSwitchNetwork={wallet.switchToArcNetwork}
+        isCorrectNetwork={isCorrectNetwork}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Hero Section */}
         <section className="mb-12 text-center">
           <div className="mx-auto max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/5 px-4 py-1.5 text-sm">
-              <Shield className="h-4 w-4 text-primary" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/5 px-4 py-1.5 text-sm shadow-soft-sm">
+              <Shield className="h-4 w-4 text-accent" />
               <span className="text-muted-foreground">Architects Program</span>
-              <span className="text-primary">Silver-Standard Project</span>
+              <span className="text-accent font-medium">Silver-Standard Project</span>
             </div>
             
             <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl text-balance">
               Bridge Silver to the{' '}
-              <span className="bg-gradient-to-r from-primary via-accent to-success bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-accent via-primary to-success bg-clip-text text-transparent">
                 Future of Finance
               </span>
             </h1>
@@ -64,11 +73,11 @@ export default function ArcSilverApp() {
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <Button size="lg" className="gap-2" onClick={() => document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth' })}>
+              <Button size="lg" className="gap-2 shadow-soft-md" onClick={() => document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth' })}>
                 Start Bridging
                 <ArrowRight className="h-4 w-4" />
               </Button>
-              <Button size="lg" variant="outline" className="gap-2" onClick={() => document.getElementById('proof')?.scrollIntoView({ behavior: 'smooth' })}>
+              <Button size="lg" variant="outline" className="gap-2 shadow-soft-sm" onClick={() => document.getElementById('proof')?.scrollIntoView({ behavior: 'smooth' })}>
                 View Proof of Reserve
                 <ExternalLink className="h-4 w-4" />
               </Button>
@@ -76,15 +85,15 @@ export default function ArcSilverApp() {
 
             {/* Key Stats */}
             <div className="flex flex-wrap items-center justify-center gap-8 pt-4">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-soft-sm">
                 <Zap className="h-5 w-5 text-success" />
                 <span className="text-sm text-muted-foreground">Sub-second finality</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-soft-sm">
                 <Shield className="h-5 w-5 text-accent" />
                 <span className="text-sm text-muted-foreground">100% backed reserves</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-soft-sm">
                 <Coins className="h-5 w-5 text-primary" />
                 <span className="text-sm text-muted-foreground">Native USDC gas</span>
               </div>
@@ -112,10 +121,10 @@ export default function ArcSilverApp() {
         </section>
 
         {/* Main Grid: Bridge + Swap + Feed */}
-        <section className="mb-8">
+        <section className="mb-8" id="bridge">
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Bridge Widget */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1" id="swap">
               <BridgeWidget 
                 wallet={wallet.wallet}
                 isLoading={bridge.isLoading}
@@ -153,7 +162,7 @@ export default function ArcSilverApp() {
         </section>
 
         {/* Vault Stats */}
-        <section className="mb-8">
+        <section className="mb-8" id="vault">
           <VaultStats 
             stats={vaultStats.stats}
             pricePerGram={silverPrice.pricePerGram}
@@ -163,7 +172,7 @@ export default function ArcSilverApp() {
         </section>
 
         {/* Proof of Reserve */}
-        <section className="mb-8">
+        <section className="mb-8" id="proof">
           <ProofOfReserve 
             proofOfReserve={vaultStats.proofOfReserve}
             stats={vaultStats.stats}
@@ -174,11 +183,11 @@ export default function ArcSilverApp() {
         <footer className="border-t border-border/50 pt-8 pb-12">
           <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
             <div className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-accent/20 ring-1 ring-primary/30">
+              <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-card shadow-soft-md">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
-                  className="h-6 w-6 text-primary"
+                  className="h-6 w-6 text-accent"
                   strokeWidth="1.5"
                   stroke="currentColor"
                 >
@@ -200,7 +209,7 @@ export default function ArcSilverApp() {
                 </svg>
               </div>
               <div>
-                <p className="font-semibold">Arc Silver</p>
+                <p className="font-semibold text-foreground">Arc Silver</p>
                 <p className="text-xs text-muted-foreground">Architects Program Project</p>
               </div>
             </div>
@@ -213,11 +222,11 @@ export default function ArcSilverApp() {
             </div>
 
             <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5">
+              <div className="flex items-center gap-2 rounded-full bg-card px-3 py-1.5 shadow-soft-sm">
                 <div className="h-5 w-5 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
                 <span className="text-xs">Solana</span>
               </div>
-              <div className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5">
+              <div className="flex items-center gap-2 rounded-full bg-card px-3 py-1.5 shadow-soft-sm">
                 <div className="h-5 w-5 rounded-full bg-accent" />
                 <span className="text-xs">Arc</span>
               </div>

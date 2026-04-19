@@ -117,8 +117,8 @@ export function SwapWidget({
       : parseFloat(silverAmount) <= wallet.balance.silver)
 
   return (
-    <Card id="swap" className="overflow-hidden border-border/50 bg-card/50 backdrop-blur">
-      <CardHeader className="border-b border-border/50 bg-gradient-to-r from-primary/10 via-transparent to-success/10">
+    <Card id="swap" className="overflow-hidden bg-card shadow-soft-lg">
+      <CardHeader className="border-b border-border/30 bg-gradient-to-r from-accent/5 via-transparent to-success/5">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle className="flex items-center gap-2 text-xl">
