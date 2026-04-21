@@ -131,10 +131,10 @@ export function Header({
             </svg>
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-semibold tracking-tight text-foreground">
+            <span className="font-mono text-lg font-semibold tracking-tight text-foreground">
               Arc Silver
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
               Cross-Chain Bridge
             </span>
           </div>
@@ -144,27 +144,27 @@ export function Header({
         <nav className="hidden items-center gap-8 md:flex">
           <Link 
             href="#bridge" 
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
             Bridge
           </Link>
           <Link 
             href="#swap" 
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
             Swap
           </Link>
           <Link 
             href="#vault" 
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
             Vault
           </Link>
           <Link 
             href="#proof" 
-            className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
-            Proof of Reserve
+            Reserves
           </Link>
         </nav>
 
@@ -333,31 +333,31 @@ export function Header({
           <nav className="flex flex-col p-4 space-y-4">
             <Link 
               href="#bridge" 
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
               onClick={() => setMobileMenuOpen(false)}
             >
               Bridge
             </Link>
             <Link 
               href="#swap" 
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
               onClick={() => setMobileMenuOpen(false)}
             >
               Swap
             </Link>
             <Link 
               href="#vault" 
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
               onClick={() => setMobileMenuOpen(false)}
             >
               Vault
             </Link>
             <Link 
               href="#proof" 
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
               onClick={() => setMobileMenuOpen(false)}
             >
-              Proof of Reserve
+              Reserves
             </Link>
           </nav>
         </div>

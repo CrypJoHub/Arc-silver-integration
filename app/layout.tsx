@@ -1,16 +1,17 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Geist_Mono } from 'next/font/google'
+import { JetBrains_Mono, Inter } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
-const inter = Inter({ 
+const jetbrainsMono = JetBrains_Mono({ 
   subsets: ["latin"],
-  variable: '--font-inter'
+  variable: '--font-mono',
+  weight: ['400', '500', '600', '700']
 })
 
-const geistMono = Geist_Mono({ 
+const inter = Inter({ 
   subsets: ["latin"],
-  variable: '--font-geist-mono'
+  variable: '--font-sans'
 })
 
 export const metadata: Metadata = {
@@ -51,7 +52,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <body className={`${inter.variable} ${geistMono.variable} font-sans antialiased bg-background`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-background`}>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

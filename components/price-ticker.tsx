@@ -27,12 +27,12 @@ export function PriceTicker({
         {/* Price per ounce */}
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
               XAG/USD
             </span>
             <button
               onClick={onToggleLive}
-              className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+              className={`flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider transition-colors ${
                 isLive 
                   ? 'bg-success/10 text-success' 
                   : 'bg-muted text-muted-foreground'
@@ -43,7 +43,7 @@ export function PriceTicker({
             </button>
           </div>
           <div className="flex items-baseline gap-3">
-            <span className="text-3xl font-bold tabular-nums tracking-tight text-foreground sm:text-4xl">
+            <span className="font-mono text-3xl font-bold tabular-nums tracking-tight text-foreground sm:text-4xl">
               ${price.priceUsd.toFixed(2)}
             </span>
             <div className={`flex items-center gap-1 ${
@@ -54,12 +54,12 @@ export function PriceTicker({
               ) : (
                 <TrendingDown className="h-4 w-4" />
               )}
-              <span className="text-sm font-medium tabular-nums">
+              <span className="font-mono text-xs font-medium tabular-nums">
                 {isPositive ? '+' : ''}{price.change24h.toFixed(2)} ({price.changePercent24h.toFixed(2)}%)
               </span>
             </div>
           </div>
-          <span className="text-xs text-muted-foreground">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
             per troy ounce
           </span>
         </div>
@@ -69,17 +69,17 @@ export function PriceTicker({
 
         {/* Price per gram */}
         <div className="space-y-1">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
             Price per gram
           </span>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-3xl">
+            <span className="font-mono text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-3xl">
               ${pricePerGram.toFixed(4)}
             </span>
-            <span className="text-sm text-primary">= 1 ASLV</span>
+            <span className="font-mono text-xs text-accent">= 1 ASLV</span>
           </div>
-          <span className="text-xs text-muted-foreground">
-            1 ASLV token = 1g silver
+          <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+            1 ASLV = 1g silver
           </span>
         </div>
 
@@ -88,29 +88,29 @@ export function PriceTicker({
 
         {/* 24h Range */}
         <div className="space-y-2">
-          <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
             24h Range
           </span>
           <div className="flex items-center gap-2">
-            <span className="text-sm tabular-nums text-muted-foreground">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               ${price.low24h.toFixed(2)}
             </span>
-            <div className="relative h-2 flex-1 min-w-[80px] rounded-full bg-muted">
+            <div className="relative h-1.5 flex-1 min-w-[80px] rounded-full bg-muted">
               <div 
-                className="absolute inset-y-0 rounded-full bg-gradient-to-r from-destructive via-primary to-success"
+                className="absolute inset-y-0 rounded-full bg-gradient-to-r from-destructive/60 via-primary/60 to-success/60"
                 style={{
                   left: '0%',
                   right: '0%',
                 }}
               />
               <div 
-                className="absolute top-1/2 h-3 w-1 -translate-y-1/2 rounded-full bg-foreground shadow-lg"
+                className="absolute top-1/2 h-2.5 w-0.5 -translate-y-1/2 rounded-full bg-foreground shadow-sm"
                 style={{
                   left: `${((price.priceUsd - price.low24h) / (price.high24h - price.low24h)) * 100}%`,
                 }}
               />
             </div>
-            <span className="text-sm tabular-nums text-muted-foreground">
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
               ${price.high24h.toFixed(2)}
             </span>
           </div>

@@ -54,20 +54,20 @@ export default function ArcSilverApp() {
         {/* Hero Section */}
         <section className="mb-12 text-center">
           <div className="mx-auto max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/5 px-4 py-1.5 text-sm shadow-soft-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/5 px-4 py-1.5 shadow-soft-sm">
               <Shield className="h-4 w-4 text-accent" />
-              <span className="text-muted-foreground">Architects Program</span>
-              <span className="text-accent font-medium">Silver-Standard Project</span>
+              <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground">Architects Program</span>
+              <span className="font-mono text-xs uppercase tracking-wider text-accent font-medium">Silver-Standard</span>
             </div>
             
-            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl text-balance">
+            <h1 className="font-mono text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl text-balance">
               Bridge Silver to the{' '}
               <span className="bg-gradient-to-r from-accent via-primary to-success bg-clip-text text-transparent">
                 Future of Finance
               </span>
             </h1>
             
-            <p className="mx-auto max-w-2xl text-lg text-muted-foreground text-pretty">
+            <p className="mx-auto max-w-2xl text-muted-foreground text-pretty">
               Cross-chain silver-backed tokens powered by Circle CCTP. Bridge USDC from Solana to Arc 
               and swap for ASLV tokens - each representing 1 gram of physical silver.
             </p>
@@ -84,18 +84,18 @@ export default function ArcSilverApp() {
             </div>
 
             {/* Key Stats */}
-            <div className="flex flex-wrap items-center justify-center gap-8 pt-4">
+            <div className="flex flex-wrap items-center justify-center gap-6 pt-4">
               <div className="flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-soft-sm">
-                <Zap className="h-5 w-5 text-success" />
-                <span className="text-sm text-muted-foreground">Sub-second finality</span>
+                <Zap className="h-4 w-4 text-success" />
+                <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Sub-second finality</span>
               </div>
               <div className="flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-soft-sm">
-                <Shield className="h-5 w-5 text-accent" />
-                <span className="text-sm text-muted-foreground">100% backed reserves</span>
+                <Shield className="h-4 w-4 text-accent" />
+                <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">100% backed</span>
               </div>
               <div className="flex items-center gap-2 rounded-full bg-card px-4 py-2 shadow-soft-sm">
-                <Coins className="h-5 w-5 text-primary" />
-                <span className="text-sm text-muted-foreground">Native USDC gas</span>
+                <Coins className="h-4 w-4 text-primary" />
+                <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Native USDC gas</span>
               </div>
             </div>
           </div>
@@ -209,16 +209,16 @@ export default function ArcSilverApp() {
                 </svg>
               </div>
               <div>
-                <p className="font-semibold text-foreground">Arc Silver</p>
-                <p className="text-xs text-muted-foreground">Architects Program Project</p>
+                <p className="font-mono font-semibold text-foreground">Arc Silver</p>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Architects Program</p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
-              <a href="#" className="hover:text-foreground transition-colors">Documentation</a>
-              <a href="#" className="hover:text-foreground transition-colors">GitHub</a>
-              <a href="#" className="hover:text-foreground transition-colors">Contracts</a>
-              <a href="#" className="hover:text-foreground transition-colors">Audit Reports</a>
+            <div className="flex flex-wrap items-center justify-center gap-6">
+              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Docs</a>
+              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">GitHub</a>
+              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Contracts</a>
+              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Audit</a>
             </div>
 
             <div className="flex items-center gap-4">
@@ -233,9 +233,9 @@ export default function ArcSilverApp() {
             </div>
           </div>
 
-          <div className="mt-8 text-center text-xs text-muted-foreground">
-            <p>Powered by Circle CCTP and Arc Network</p>
-            <p className="mt-1">Built for the Architects Program - Level 5 Submission</p>
+          <div className="mt-8 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            <p>Powered by Circle CCTP / Arc Network</p>
+            <p className="mt-1">Architects Program Level 5 Submission</p>
           </div>
         </footer>
       </main>
