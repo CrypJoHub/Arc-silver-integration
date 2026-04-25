@@ -11,31 +11,46 @@ import {
   Clock, 
   Shield,
   Zap,
-  ArrowRight
+  ArrowRight,
+  Wallet,
+  AlertCircle
 } from 'lucide-react'
 import type { WalletState, BridgeTransaction, BridgeQuote } from '@/lib/types'
+import type { DualWalletState } from '@/hooks/use-wallet'
 
 interface BridgeWidgetProps {
   wallet: WalletState
+  dualWallet: DualWalletState
   isLoading: boolean
   currentTransaction: BridgeTransaction | null
   onGetQuote: (amount: number) => Promise<BridgeQuote>
   onInitiateBridge: (amount: number, sourceAddress: string, destinationAddress: string) => Promise<BridgeTransaction>
   onClearTransaction: () => void
+  onConnectSolana: () => void
+  onConnectArc: () => void
 }
 
 export function BridgeWidget({
   wallet,
+  dualWallet,
   isLoading,
   currentTransaction,
   onGetQuote,
   onInitiateBridge,
   onClearTransaction,
+  onConnectSolana,
+  onConnectArc,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
   const [isQuoting, setIsQuoting] = useState(false)
   const [destinationAddress, setDestinationAddress] = useState('')
+  const [awaitingApproval, setAwaitingApproval] = useState(false)
+
+  // Check if both wallets are connected
+  const solanaConnected = dualWallet.solana.connected
+  const arcConnected = dualWallet.arc.connected
+  const bothWalletsConnected = solanaConnected && arcConnected
 
   // Get quote when amount changes
   useEffect(() => {
@@ -63,14 +78,23 @@ export function BridgeWidget({
   }, [amount, onGetQuote])
 
   const handleBridge = async () => {
-    if (!wallet.connected || !wallet.address || !quote) return
+    if (!bothWalletsConnected || !quote) return
 
-    const targetAddress = destinationAddress || wallet.address
-    await onInitiateBridge(quote.inputAmount, wallet.address, targetAddress)
+    const sourceAddress = dualWallet.solana.address!
+    const targetAddress = destinationAddress || dualWallet.arc.address!
+    
+    // Set awaiting approval state
+    setAwaitingApproval(true)
+    
+    try {
+      await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
+    } finally {
+      setAwaitingApproval(false)
+    }
   }
 
   const setMaxAmount = () => {
-    setAmount(wallet.balance.usdc.toFixed(2))
+    setAmount(dualWallet.solana.balance.toFixed(2))
   }
 
   const getStatusColor = (status: BridgeTransaction['status']) => {
@@ -91,24 +115,30 @@ export function BridgeWidget({
     }
   }
 
+  // Truncate address
+  const truncateAddress = (addr: string | null) => {
+    if (!addr) return ''
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`
+  }
+
   return (
     <Card id="bridge" className="overflow-hidden bg-card shadow-soft-lg">
       <CardHeader className="border-b border-border/30 bg-gradient-to-r from-[#9945FF]/5 via-transparent to-accent/5">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="flex items-center gap-2 text-xl">
+            <CardTitle className="flex items-center gap-2">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#9945FF] to-[#14F195]">
                 <ArrowRight className="h-4 w-4 text-white" />
               </div>
-              Bridge from Solana
+              <span className="font-mono text-lg font-semibold">Bridge from Solana</span>
             </CardTitle>
-            <CardDescription className="mt-1">
+            <CardDescription className="mt-1 font-mono text-[10px] uppercase tracking-widest">
               Transfer USDC via Circle CCTP
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-muted/50 px-3 py-1.5">
             <Zap className="h-3.5 w-3.5 text-accent" />
-            <span className="text-xs font-medium text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               ~60s transfer
             </span>
           </div>
@@ -116,26 +146,124 @@ export function BridgeWidget({
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
+        {/* Wallet Connection Status */}
+        <div className="rounded-lg border border-border/30 bg-muted/20 p-4 space-y-3">
+          <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            Required Connections
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {/* Solana Wallet */}
+            <div className={`rounded-lg border p-3 ${solanaConnected ? 'border-success/30 bg-success/5' : 'border-border/50 bg-muted/30'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
+                  <span className="font-mono text-xs font-medium">Solana</span>
+                </div>
+                {solanaConnected ? (
+                  <CheckCircle2 className="h-4 w-4 text-success" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                )}
+              </div>
+              {solanaConnected ? (
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] text-muted-foreground truncate">
+                    {truncateAddress(dualWallet.solana.address)}
+                  </p>
+                  <p className="font-mono text-xs font-medium">
+                    ${dualWallet.solana.balance.toFixed(2)} USDC
+                  </p>
+                </div>
+              ) : (
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
+                  onClick={onConnectSolana}
+                >
+                  <Wallet className="h-3 w-3 mr-1" />
+                  Connect Phantom
+                </Button>
+              )}
+            </div>
+
+            {/* Arc Wallet */}
+            <div className={`rounded-lg border p-3 ${arcConnected ? 'border-success/30 bg-success/5' : 'border-border/50 bg-muted/30'}`}>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-4 rounded-full bg-accent" />
+                  <span className="font-mono text-xs font-medium">Arc</span>
+                </div>
+                {arcConnected ? (
+                  <CheckCircle2 className="h-4 w-4 text-success" />
+                ) : (
+                  <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                )}
+              </div>
+              {arcConnected ? (
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] text-muted-foreground truncate">
+                    {truncateAddress(dualWallet.arc.address)}
+                  </p>
+                  <p className="font-mono text-xs font-medium">
+                    ${dualWallet.arc.balance.usdc.toFixed(2)} USDC
+                  </p>
+                </div>
+              ) : (
+                <Button 
+                  size="sm" 
+                  variant="outline" 
+                  className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
+                  onClick={onConnectArc}
+                >
+                  <Wallet className="h-3 w-3 mr-1" />
+                  Connect MetaMask
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Awaiting Wallet Approval */}
+        {awaitingApproval && (
+          <div className="rounded-lg border border-accent/30 bg-accent/5 p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Loader2 className="h-6 w-6 text-accent animate-spin" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Wallet className="h-3 w-3 text-accent" />
+                </div>
+              </div>
+              <div>
+                <p className="font-mono text-sm font-medium">Awaiting Wallet Approval</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Please confirm the transaction in Phantom
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Active Transaction */}
-        {currentTransaction && currentTransaction.status !== 'completed' && (
+        {currentTransaction && currentTransaction.status !== 'completed' && !awaitingApproval && (
           <div className="rounded-lg border border-border/50 bg-muted/30 p-4 space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Bridge in Progress</span>
+              <span className="font-mono text-xs font-medium uppercase tracking-wide">Bridge in Progress</span>
               <div className={`flex items-center gap-2 ${getStatusColor(currentTransaction.status)}`}>
                 {getStatusIcon(currentTransaction.status)}
-                <span className="text-sm capitalize">{currentTransaction.status}</span>
+                <span className="font-mono text-xs capitalize">{currentTransaction.status}</span>
               </div>
             </div>
             
             <div className="space-y-2">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between font-mono text-xs">
                 <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono">${currentTransaction.amount.toFixed(2)} USDC</span>
+                <span className="tabular-nums">${currentTransaction.amount.toFixed(2)} USDC</span>
               </div>
               
               {/* Progress Steps */}
               <div className="flex items-center gap-2 pt-2">
-                <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
+                <div className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-medium ${
                   currentTransaction.txHashSource 
                     ? 'bg-success text-success-foreground' 
                     : 'bg-primary text-primary-foreground animate-pulse'
@@ -145,7 +273,7 @@ export function BridgeWidget({
                 <div className={`h-0.5 flex-1 ${
                   currentTransaction.txHashSource ? 'bg-success' : 'bg-muted'
                 }`} />
-                <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
+                <div className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-medium ${
                   currentTransaction.attestationHash 
                     ? 'bg-success text-success-foreground' 
                     : currentTransaction.status === 'attesting'
@@ -157,7 +285,7 @@ export function BridgeWidget({
                 <div className={`h-0.5 flex-1 ${
                   currentTransaction.attestationHash ? 'bg-success' : 'bg-muted'
                 }`} />
-                <div className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
+                <div className={`flex h-6 w-6 items-center justify-center rounded-full font-mono text-xs font-medium ${
                   currentTransaction.status === 'completed' 
                     ? 'bg-success text-success-foreground' 
                     : 'bg-muted text-muted-foreground'
@@ -165,7 +293,7 @@ export function BridgeWidget({
                   3
                 </div>
               </div>
-              <div className="flex justify-between text-[10px] text-muted-foreground">
+              <div className="flex justify-between font-mono text-[9px] uppercase tracking-wider text-muted-foreground">
                 <span>Burn on Solana</span>
                 <span>Circle Attestation</span>
                 <span>Mint on Arc</span>
@@ -180,31 +308,31 @@ export function BridgeWidget({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-success">
                 <CheckCircle2 className="h-5 w-5" />
-                <span className="font-medium">Bridge Complete!</span>
+                <span className="font-mono text-sm font-medium">Bridge Complete!</span>
               </div>
-              <span className="text-xs text-muted-foreground">
+              <span className="font-mono text-[10px] text-muted-foreground">
                 {((currentTransaction.completedAt! - currentTransaction.timestamp) / 1000).toFixed(1)}s
               </span>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="font-mono text-xs text-muted-foreground">
               ${currentTransaction.amount.toFixed(2)} USDC has been bridged to Arc
             </p>
-            <Button variant="outline" size="sm" onClick={onClearTransaction}>
+            <Button variant="outline" size="sm" onClick={onClearTransaction} className="font-mono text-xs uppercase tracking-wide">
               New Bridge
             </Button>
           </div>
         )}
 
         {/* Bridge Form */}
-        {(!currentTransaction || currentTransaction.status === 'completed' || currentTransaction.status === 'failed') && (
+        {(!currentTransaction || currentTransaction.status === 'completed' || currentTransaction.status === 'failed') && !awaitingApproval && (
           <>
             {/* From Section */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">From</span>
+                <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">From</span>
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
-                  <span className="text-sm font-medium">Solana</span>
+                  <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
+                  <span className="font-mono text-xs font-medium">Solana</span>
                 </div>
               </div>
               
@@ -214,32 +342,33 @@ export function BridgeWidget({
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="h-14 border-border/50 bg-muted/30 pr-24 text-xl font-medium tabular-nums"
+                  className="h-14 border-border/30 bg-muted/30 pr-24 font-mono text-xl font-medium tabular-nums"
+                  disabled={!bothWalletsConnected}
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    className="h-7 px-2 text-xs"
+                    className="h-7 px-2 font-mono text-[10px] uppercase tracking-wide"
                     onClick={setMaxAmount}
-                    disabled={!wallet.connected}
+                    disabled={!solanaConnected}
                   >
                     MAX
                   </Button>
-                  <span className="text-sm font-medium">USDC</span>
+                  <span className="font-mono text-xs font-medium">USDC</span>
                 </div>
               </div>
               
-              {wallet.connected && (
-                <p className="text-xs text-muted-foreground">
-                  Balance: ${wallet.balance.usdc.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDC
+              {solanaConnected && (
+                <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Balance: ${dualWallet.solana.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDC
                 </p>
               )}
             </div>
 
             {/* Arrow */}
             <div className="flex justify-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-border/50 bg-muted/30">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-border/30 bg-muted/30">
                 <ArrowDown className="h-5 w-5 text-muted-foreground" />
               </div>
             </div>
@@ -247,16 +376,16 @@ export function BridgeWidget({
             {/* To Section */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-muted-foreground">To</span>
+                <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">To</span>
                 <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 rounded-full bg-accent" />
-                  <span className="text-sm font-medium">Arc</span>
+                  <div className="h-4 w-4 rounded-full bg-accent" />
+                  <span className="font-mono text-xs font-medium">Arc</span>
                 </div>
               </div>
               
-              <div className="rounded-lg border border-border/50 bg-muted/30 p-4">
+              <div className="rounded-lg border border-border/30 bg-muted/30 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xl font-medium tabular-nums">
+                  <span className="font-mono text-xl font-medium tabular-nums">
                     {isQuoting ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : quote ? (
@@ -265,41 +394,42 @@ export function BridgeWidget({
                       '0.00'
                     )}
                   </span>
-                  <span className="text-sm font-medium">USDC</span>
+                  <span className="font-mono text-xs font-medium">USDC</span>
                 </div>
               </div>
 
               {/* Destination Address */}
               <Input
-                placeholder="Destination address (optional, defaults to connected wallet)"
+                placeholder={arcConnected ? `Default: ${truncateAddress(dualWallet.arc.address)}` : "Connect Arc wallet first"}
                 value={destinationAddress}
                 onChange={(e) => setDestinationAddress(e.target.value)}
-                className="border-border/50 bg-muted/30 text-sm font-mono"
+                className="border-border/30 bg-muted/30 font-mono text-xs"
+                disabled={!arcConnected}
               />
             </div>
 
             {/* Quote Details */}
-            {quote && (
+            {quote && bothWalletsConnected && (
               <div className="rounded-lg border border-border/30 bg-muted/20 p-3 space-y-2">
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between font-mono text-xs">
                   <span className="text-muted-foreground">Bridge Fee</span>
-                  <span className="font-mono">${quote.fee.toFixed(4)} (0.1%)</span>
+                  <span className="tabular-nums">${quote.fee.toFixed(4)} (0.1%)</span>
                 </div>
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between font-mono text-xs">
                   <span className="text-muted-foreground">Estimated Time</span>
                   <span>~{quote.estimatedTime}s</span>
                 </div>
-                <div className="flex justify-between text-sm">
+                <div className="flex justify-between font-mono text-xs">
                   <span className="text-muted-foreground">Route</span>
-                  <span className="text-xs">{quote.route.join(' → ')}</span>
+                  <span className="text-[10px]">{quote.route.join(' → ')}</span>
                 </div>
               </div>
             )}
 
             {/* Bridge Button */}
             <Button
-              className="w-full h-12 text-base font-medium"
-              disabled={!wallet.connected || !quote || isLoading || parseFloat(amount) > wallet.balance.usdc}
+              className="w-full h-12 font-mono text-sm font-medium uppercase tracking-wide"
+              disabled={!bothWalletsConnected || !quote || isLoading || parseFloat(amount) > dualWallet.solana.balance}
               onClick={handleBridge}
             >
               {isLoading ? (
@@ -307,11 +437,15 @@ export function BridgeWidget({
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Bridging...
                 </>
-              ) : !wallet.connected ? (
-                'Connect Wallet'
+              ) : !solanaConnected && !arcConnected ? (
+                'Connect Both Wallets'
+              ) : !solanaConnected ? (
+                'Connect Solana Wallet'
+              ) : !arcConnected ? (
+                'Connect Arc Wallet'
               ) : !amount || parseFloat(amount) <= 0 ? (
                 'Enter Amount'
-              ) : parseFloat(amount) > wallet.balance.usdc ? (
+              ) : parseFloat(amount) > dualWallet.solana.balance ? (
                 'Insufficient Balance'
               ) : (
                 'Bridge to Arc'
@@ -319,7 +453,7 @@ export function BridgeWidget({
             </Button>
 
             {/* Security Badge */}
-            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+            <div className="flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               <Shield className="h-3.5 w-3.5" />
               <span>Secured by Circle CCTP</span>
             </div>

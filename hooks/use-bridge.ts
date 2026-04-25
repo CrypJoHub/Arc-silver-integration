@@ -14,6 +14,7 @@ export function useBridge() {
   const [isLoading, setIsLoading] = useState(false)
   const [currentTransaction, setCurrentTransaction] = useState<BridgeTransaction | null>(null)
   const [transactions, setTransactions] = useState<BridgeTransaction[]>([])
+  const [pendingApproval, setPendingApproval] = useState(false)
 
   const getQuote = useCallback(async (amount: number): Promise<BridgeQuote> => {
     // In production, this would call the Circle Bridge API
@@ -35,7 +36,8 @@ export function useBridge() {
     sourceAddress: string,
     destinationAddress: string
   ): Promise<BridgeTransaction> => {
-    setIsLoading(true)
+    // Set pending approval - this simulates waiting for wallet signature
+    setPendingApproval(true)
     
     const transaction: BridgeTransaction = {
       id: `bridge_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -55,9 +57,15 @@ export function useBridge() {
     setCurrentTransaction(transaction)
     setTransactions(prev => [transaction, ...prev])
 
+    // Simulate wallet approval wait (user would approve in Phantom)
+    // In production, this would be a real wallet signature request
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    setPendingApproval(false)
+    setIsLoading(true)
+
     // Simulate the bridge process with sub-second updates
     try {
-      // Step 1: Burn on Solana (simulate)
+      // Step 1: Burn on Solana (simulate after approval)
       await new Promise(resolve => setTimeout(resolve, 800))
       const updatedTx1: BridgeTransaction = {
         ...transaction,
@@ -107,6 +115,7 @@ export function useBridge() {
 
   return {
     isLoading,
+    pendingApproval,
     currentTransaction,
     transactions,
     getQuote,
