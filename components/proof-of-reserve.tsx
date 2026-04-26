@@ -165,9 +165,20 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
                   <code className="hidden rounded bg-muted px-2 py-1 font-mono text-xs sm:block">
                     {attestation.signature.slice(0, 10)}...
                   </code>
-                  <Button variant="outline" size="sm" className="gap-1.5">
-                    <FileCheck className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">View Report</span>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="gap-1.5"
+                    asChild
+                  >
+                    <a 
+                      href={attestation.reportUrl || '#'} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                    >
+                      <FileCheck className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">View Report</span>
+                    </a>
                   </Button>
                 </div>
               </div>

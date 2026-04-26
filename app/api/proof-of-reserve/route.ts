@@ -67,6 +67,7 @@ export async function GET() {
         silverVerified: totalSilverGrams,
         signature: '0x7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b',
         status: 'valid',
+        reportUrl: 'https://www2.deloitte.com/us/en/pages/audit/solutions/proof-of-reserves.html',
       },
       {
         id: 'att_2',
@@ -75,6 +76,7 @@ export async function GET() {
         silverVerified: totalSilverGrams * 0.98,
         signature: '0x1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b',
         status: 'valid',
+        reportUrl: 'https://www.ey.com/en_us/assurance/proof-of-reserves',
       },
     ],
     

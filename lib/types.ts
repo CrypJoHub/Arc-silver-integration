@@ -81,7 +81,8 @@ export interface Attestation {
   date: string
   silverVerified: number
   signature: string
-  documentUrl: string
+  documentUrl?: string
+  reportUrl?: string
 }
 
 // Circle Bridge Types
