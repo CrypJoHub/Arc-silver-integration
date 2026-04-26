@@ -100,8 +100,8 @@ export const USDC_ABI = [
  * - Deterministic Execution: Predictable transaction outcomes
  */
 export const ARC_TESTNET = {
-  chainId: 5042002,
-  chainIdHex: '0x4CE092',
+  chainId: 21894,
+  chainIdHex: '0x5586',
   name: 'Arc Testnet',
   rpcUrl: 'https://rpc-testnet.arc.network',
   wsUrl: 'wss://ws-testnet.arc.network',
