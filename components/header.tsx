@@ -210,13 +210,13 @@ export function Header({
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">USDC</span>
                     <span className="font-mono text-sm">
-                      ${wallet.balance.usdc.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ${(wallet.balance?.usdc ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">ASLV</span>
                     <span className="font-mono text-sm">
-                      {wallet.balance.silver.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g
+                      {(wallet.balance?.silver ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g
                     </span>
                   </div>
                 </div>
@@ -294,15 +294,6 @@ export function Header({
                   <div className="flex flex-col">
                     <span>MetaMask</span>
                     <span className="text-[10px] text-muted-foreground">Arc Network</span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={onConnectSolana} className="cursor-pointer">
-                  <div className="mr-2 flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-[#9945FF]/10 to-[#14F195]/10">
-                    <span className="text-[10px] font-bold bg-gradient-to-br from-[#9945FF] to-[#14F195] bg-clip-text text-transparent">SOL</span>
-                  </div>
-                  <div className="flex flex-col">
-                    <span>Phantom</span>
-                    <span className="text-[10px] text-muted-foreground">Solana Devnet</span>
                   </div>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
