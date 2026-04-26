@@ -132,7 +132,7 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
                 </code>
                 <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-xs" asChild>
                   <a 
-                    href="https://testnet.explorer.arc.network/address/0x6789012345678901234567890123456789012345" 
+                    href="https://testnet.arcscan.app/address/0x6789012345678901234567890123456789012345" 
                     target="_blank" 
                     rel="noopener noreferrer"
                   >
