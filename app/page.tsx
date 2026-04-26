@@ -26,7 +26,7 @@ import { ARC_TESTNET } from '@/lib/contracts'
 
 export default function ArcSilverApp() {
   const wallet = useWallet()
-  const silverPrice = useSilverPrice(1000)
+  const silverPrice = useSilverPrice(30000)
   const bridge = useBridge()
   const swap = useSwap()
   const vaultStats = useVaultStats()
@@ -39,27 +39,11 @@ export default function ArcSilverApp() {
 
   return (
     <div className="min-h-screen gradient-bg">
-      {/* Floating Orbs Background */}
+      {/* Simple gradient background decorations */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="orb orb-1" />
-        <div className="orb orb-2" />
-        <div className="orb orb-3" />
-        <div className="orb orb-4" />
-        
-        {/* Decorative elements */}
-        <div className="absolute top-20 left-10 w-16 h-16 dot-grid opacity-40" />
-        <div className="absolute top-40 right-20 w-20 h-20 dot-grid opacity-30" />
-        <div className="absolute bottom-40 left-1/4 w-24 h-4 wavy-line opacity-40" />
-        <div className="absolute top-1/3 right-10 w-1 h-32 bg-gradient-to-b from-transparent via-white/20 to-transparent rounded-full" />
-        
-        {/* 3D Spheres */}
-        <div className="absolute top-1/4 left-[15%] w-8 h-8 rounded-full bg-gradient-to-br from-purple-400/60 to-purple-600/40 shadow-lg" style={{ animation: 'float 6s ease-in-out infinite' }} />
-        <div className="absolute bottom-1/3 right-[20%] w-12 h-12 rounded-full bg-gradient-to-br from-cyan-400/50 to-cyan-600/30 shadow-lg" style={{ animation: 'float-slow 8s ease-in-out infinite' }} />
-        <div className="absolute top-[60%] left-[8%] w-6 h-6 rounded-full bg-gradient-to-br from-pink-400/50 to-pink-600/30 shadow-lg" style={{ animation: 'float 7s ease-in-out infinite', animationDelay: '-2s' }} />
-        
-        {/* Partial circle decorations */}
-        <div className="absolute bottom-[30%] left-[45%] w-24 h-24 border-4 border-white/10 rounded-full" style={{ clipPath: 'polygon(0 0, 100% 0, 100% 50%, 0 50%)' }} />
-        <div className="absolute top-[20%] right-[30%] w-16 h-16 border-2 border-cyan-400/20 rounded-full" />
+        <div className="absolute top-0 left-0 w-96 h-96 bg-purple-300/30 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-cyan-300/30 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-pink-200/20 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10">
