@@ -124,14 +124,17 @@ export default function ArcSilverApp() {
         <section className="mb-8" id="bridge">
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Bridge Widget */}
-            <div className="lg:col-span-1" id="swap">
+            <div className="lg:col-span-1">
               <BridgeWidget 
                 wallet={wallet.wallet}
+                dualWallet={wallet.dualWallet}
                 isLoading={bridge.isLoading}
                 currentTransaction={bridge.currentTransaction}
                 onGetQuote={bridge.getQuote}
                 onInitiateBridge={bridge.initiateBridge}
                 onClearTransaction={bridge.clearCurrentTransaction}
+                onConnectSolana={wallet.connectSolana}
+                onConnectArc={wallet.connectArc}
               />
             </div>
 
