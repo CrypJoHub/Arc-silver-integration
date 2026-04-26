@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f5f5f7',
+  themeColor: '#2d1b4e',
   width: 'device-width',
   initialScale: 1,
 }
@@ -51,8 +51,8 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="bg-background">
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-background`}>
+    <html lang="en">
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased`}>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
