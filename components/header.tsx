@@ -62,13 +62,18 @@ export function Header({
     }
   }
 
-  const handleSwitchNetwork = async () => {
+  const handleSwitchNetwork = async (e?: React.MouseEvent) => {
+    e?.preventDefault()
+    e?.stopPropagation()
+    
     if (!onSwitchNetwork) return
+    
     setIsSwitching(true)
+    
     try {
       await onSwitchNetwork()
     } catch {
-      // Network switch failed, user may have rejected
+      // User rejected or error occurred
     } finally {
       setIsSwitching(false)
     }
@@ -91,14 +96,17 @@ export function Header({
             <Button 
               size="sm" 
               variant="destructive"
-              onClick={handleSwitchNetwork}
+              onClick={(e) => handleSwitchNetwork(e)}
               disabled={isSwitching}
-              className="gap-2"
+              className="gap-2 font-mono text-xs uppercase tracking-wide"
+              type="button"
             >
               {isSwitching ? (
                 <RefreshCw className="h-3 w-3 animate-spin" />
-              ) : null}
-              Switch Network
+              ) : (
+                <RefreshCw className="h-3 w-3" />
+              )}
+              Switch to Arc Testnet
             </Button>
           </div>
         </div>
@@ -221,8 +229,8 @@ export function Header({
                 {!isCorrectNetwork && wallet.chain === 'arc' && onSwitchNetwork && (
                   <>
                     <DropdownMenuItem 
-                      onClick={handleSwitchNetwork} 
-                      className="cursor-pointer text-accent"
+                      onClick={(e) => handleSwitchNetwork(e)} 
+                      className="cursor-pointer text-accent font-mono text-xs"
                       disabled={isSwitching}
                     >
                       <RefreshCw className={`mr-2 h-4 w-4 ${isSwitching ? 'animate-spin' : ''}`} />

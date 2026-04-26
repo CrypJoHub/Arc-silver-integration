@@ -45,6 +45,7 @@ export interface DualWalletState {
 }
 
 export function useWallet() {
+  // Main wallet state - represents the "active" wallet for UI display
   const [wallet, setWallet] = useState<WalletState>({
     connected: false,
     address: null,
@@ -55,7 +56,7 @@ export function useWallet() {
     },
   })
   
-  // Track both wallets separately for bridging
+  // Track BOTH wallets separately for bridging - this is independent of the main wallet state
   const [dualWallet, setDualWallet] = useState<DualWalletState>({
     solana: { connected: false, address: null, balance: 0 },
     arc: { connected: false, address: null, balance: { usdc: 0, silver: 0 }, isCorrectNetwork: false }
@@ -105,20 +106,23 @@ export function useWallet() {
     }
   }, [getEVMProvider])
 
-  // Switch to Arc Network with auto-add - THIS IS THE FIX
+  // Switch to Arc Network - THIS ACTUALLY CALLS METAMASK
   const switchToArcNetwork = useCallback(async (): Promise<boolean> => {
     const provider = getEVMProvider()
     if (!provider) {
       setError('MetaMask not found. Please install MetaMask.')
+      // Open MetaMask download page
+      window.open('https://metamask.io/download/', '_blank')
       return false
     }
 
     try {
-      // First try to switch
+      // First try to switch to Arc network
       await provider.request({
         method: 'wallet_switchEthereumChain',
         params: [{ chainId: ARC_TESTNET.chainIdHex }],
       })
+      
       setIsCorrectNetwork(true)
       setDualWallet(prev => ({
         ...prev,
@@ -127,9 +131,11 @@ export function useWallet() {
       return true
     } catch (switchError: unknown) {
       const err = switchError as { code?: number }
-      // Chain not added - add it
+      
+      // Error code 4902 means the chain hasn't been added to MetaMask yet
       if (err.code === 4902) {
         try {
+          // Add the Arc network to MetaMask
           await provider.request({
             method: 'wallet_addEthereumChain',
             params: [{
@@ -140,6 +146,7 @@ export function useWallet() {
               blockExplorerUrls: [ARC_TESTNET.blockExplorer],
             }],
           })
+          
           setIsCorrectNetwork(true)
           setDualWallet(prev => ({
             ...prev,
@@ -147,13 +154,18 @@ export function useWallet() {
           }))
           return true
         } catch (addError) {
-          console.error('Failed to add Arc network:', addError)
-          setError('Failed to add Arc network to MetaMask')
+          setError('Failed to add Arc network to MetaMask. Please try again.')
           return false
         }
       }
-      console.error('Failed to switch network:', switchError)
-      setError('Failed to switch network')
+      
+      // User rejected the switch request
+      if (err.code === 4001) {
+        setError('Network switch was rejected. Please switch to Arc Testnet manually.')
+        return false
+      }
+      
+      setError('Failed to switch network. Please try again.')
       return false
     }
   }, [getEVMProvider])
@@ -170,8 +182,8 @@ export function useWallet() {
         params: [{ to: CONTRACT_ADDRESSES.usdc, data: usdcData }, 'latest'],
       }) as string
       usdcBalance = parseInt(usdcResult, 16) / 1e6
-    } catch (e) {
-      console.error('Failed to fetch USDC balance:', e)
+    } catch {
+      // Failed to fetch USDC balance
     }
 
     try {
@@ -181,14 +193,14 @@ export function useWallet() {
         params: [{ to: CONTRACT_ADDRESSES.arcSilver, data: silverData }, 'latest'],
       }) as string
       silverBalance = parseInt(silverResult, 16) / 1e18
-    } catch (e) {
-      console.error('Failed to fetch ASLV balance:', e)
+    } catch {
+      // Failed to fetch ASLV balance
     }
 
     return { usdcBalance, silverBalance }
   }, [])
 
-  // Connect to Phantom (Solana)
+  // Connect to Phantom (Solana) - keeps Arc wallet connected if already connected
   const connectSolana = useCallback(async () => {
     setIsConnecting(true)
     setError(null)
@@ -203,25 +215,6 @@ export function useWallet() {
 
       const response = await provider.connect()
       const publicKey = response.publicKey.toString()
-
-      // Fetch real SOL balance
-      let solBalance = 0
-      try {
-        const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 1,
-            method: 'getBalance',
-            params: [publicKey],
-          }),
-        })
-        const balanceData = await balanceResponse.json()
-        solBalance = (balanceData.result?.value || 0) / 1e9
-      } catch (e) {
-        console.error('Failed to fetch SOL balance:', e)
-      }
 
       // Fetch SPL USDC balance
       let usdcBalance = 0
@@ -245,8 +238,8 @@ export function useWallet() {
         for (const account of accounts) {
           usdcBalance += account.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0
         }
-      } catch (e) {
-        console.error('Failed to fetch SPL token balance:', e)
+      } catch {
+        // Failed to fetch SPL token balance
       }
 
       // Use demo balance if no real balance
@@ -254,7 +247,7 @@ export function useWallet() {
         usdcBalance = 1000 // Demo balance
       }
 
-      // Update both wallet states
+      // Update ONLY the Solana part of dualWallet - preserve Arc connection
       setDualWallet(prev => ({
         ...prev,
         solana: {
@@ -264,15 +257,17 @@ export function useWallet() {
         }
       }))
 
-      setWallet({
+      // Update main wallet state to show Solana (but Arc stays connected in dualWallet)
+      setWallet(prev => ({
+        ...prev,
         connected: true,
         address: publicKey,
         chain: 'solana',
         balance: {
           usdc: usdcBalance,
-          silver: 0,
+          silver: prev.balance.silver,
         },
-      })
+      }))
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to connect Solana wallet'
       setError(message)
@@ -281,7 +276,7 @@ export function useWallet() {
     }
   }, [getPhantomProvider])
 
-  // Connect to MetaMask/EVM wallet (Arc)
+  // Connect to MetaMask/EVM wallet (Arc) - keeps Solana wallet connected if already connected
   const connectArc = useCallback(async () => {
     setIsConnecting(true)
     setError(null)
@@ -301,31 +296,17 @@ export function useWallet() {
       }
       const address = accounts[0]
 
-      // Check current network and auto-switch if needed
+      // Check current network
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
-      const onCorrectNetwork = chainId === ARC_TESTNET.chainIdHex
+      let onCorrectNetwork = chainId === ARC_TESTNET.chainIdHex
       
+      // If not on correct network, prompt to switch
       if (!onCorrectNetwork) {
-        // Try to switch, but don't fail if user rejects
-        await switchToArcNetwork()
+        const switched = await switchToArcNetwork()
+        onCorrectNetwork = switched
       }
       
-      // Re-check network after switch attempt
-      const finalChainId = await provider.request({ method: 'eth_chainId' }) as string
-      const finalCorrectNetwork = finalChainId === ARC_TESTNET.chainIdHex
-      setIsCorrectNetwork(finalCorrectNetwork)
-
-      // Get native balance
-      let nativeBalance = 0
-      try {
-        const balanceHex = await provider.request({
-          method: 'eth_getBalance',
-          params: [address, 'latest'],
-        }) as string
-        nativeBalance = parseInt(balanceHex, 16) / 1e18
-      } catch (e) {
-        console.error('Failed to fetch native balance:', e)
-      }
+      setIsCorrectNetwork(onCorrectNetwork)
 
       // Fetch token balances
       const { usdcBalance, silverBalance } = await fetchTokenBalances(address, provider)
@@ -334,18 +315,20 @@ export function useWallet() {
       const finalUsdcBalance = usdcBalance > 0 ? usdcBalance : 2500
       const finalSilverBalance = silverBalance > 0 ? silverBalance : 100
 
-      // Update dual wallet state
+      // Update ONLY the Arc part of dualWallet - preserve Solana connection
       setDualWallet(prev => ({
         ...prev,
         arc: {
           connected: true,
           address,
           balance: { usdc: finalUsdcBalance, silver: finalSilverBalance },
-          isCorrectNetwork: finalCorrectNetwork
+          isCorrectNetwork: onCorrectNetwork
         }
       }))
 
-      setWallet({
+      // Update main wallet state to show Arc (but Solana stays connected in dualWallet)
+      setWallet(prev => ({
+        ...prev,
         connected: true,
         address,
         chain: 'arc',
@@ -353,7 +336,7 @@ export function useWallet() {
           usdc: finalUsdcBalance,
           silver: finalSilverBalance,
         },
-      })
+      }))
 
       // Setup listeners only once
       if (!evmListenersAttached.current) {
@@ -363,22 +346,24 @@ export function useWallet() {
         provider.on('accountsChanged', (newAccounts: unknown) => {
           const accts = newAccounts as string[]
           if (accts.length === 0) {
-            setWallet({
-              connected: false,
-              address: null,
-              chain: null,
-              balance: { usdc: 0, silver: 0 },
-            })
+            // User disconnected Arc wallet
             setDualWallet(prev => ({
               ...prev,
               arc: { connected: false, address: null, balance: { usdc: 0, silver: 0 }, isCorrectNetwork: false }
             }))
+            // Only clear main wallet if it was showing Arc
+            setWallet(prev => prev.chain === 'arc' ? {
+              connected: prev.chain === 'arc' ? false : prev.connected,
+              address: prev.chain === 'arc' ? null : prev.address,
+              chain: prev.chain === 'arc' ? null : prev.chain,
+              balance: { usdc: 0, silver: 0 },
+            } : prev)
           } else {
-            setWallet(prev => ({ ...prev, address: accts[0] }))
             setDualWallet(prev => ({
               ...prev,
               arc: { ...prev.arc, address: accts[0] }
             }))
+            setWallet(prev => prev.chain === 'arc' ? { ...prev, address: accts[0] } : prev)
           }
         })
 
@@ -442,11 +427,11 @@ export function useWallet() {
     }
   }, [])
 
-  // Disconnect wallet
+  // Disconnect ALL wallets
   const disconnect = useCallback(() => {
     const phantomProvider = getPhantomProvider()
     if (phantomProvider?.isConnected) {
-      phantomProvider.disconnect().catch(console.error)
+      phantomProvider.disconnect().catch(() => {})
     }
 
     setWallet({
@@ -465,14 +450,31 @@ export function useWallet() {
     setIsCorrectNetwork(true)
   }, [getPhantomProvider])
 
-  // Switch chain
+  // Switch chain (switch between showing Solana and Arc in main wallet UI)
   const switchChain = useCallback(async (chain: 'solana' | 'arc') => {
-    if (chain === 'solana') {
+    if (chain === 'solana' && dualWallet.solana.connected) {
+      setWallet({
+        connected: true,
+        address: dualWallet.solana.address,
+        chain: 'solana',
+        balance: {
+          usdc: dualWallet.solana.balance,
+          silver: 0,
+        },
+      })
+    } else if (chain === 'arc' && dualWallet.arc.connected) {
+      setWallet({
+        connected: true,
+        address: dualWallet.arc.address,
+        chain: 'arc',
+        balance: dualWallet.arc.balance,
+      })
+    } else if (chain === 'solana') {
       await connectSolana()
     } else {
       await connectArc()
     }
-  }, [connectSolana, connectArc])
+  }, [dualWallet, connectSolana, connectArc])
 
   // Update balance manually
   const updateBalance = useCallback((usdc?: number, silver?: number) => {
@@ -495,22 +497,62 @@ export function useWallet() {
   // Auto-reconnect on mount
   useEffect(() => {
     const autoConnect = async () => {
+      // Try to reconnect both wallets if they were previously connected
       const ethereum = getEVMProvider()
+      const phantom = getPhantomProvider()
+      
+      // Check if MetaMask has a connected account
       if (ethereum?.selectedAddress) {
         try {
-          await connectArc()
-          return
+          const accounts = await ethereum.request({ method: 'eth_accounts' }) as string[]
+          if (accounts?.length > 0) {
+            const address = accounts[0]
+            const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
+            const onCorrectNetwork = chainId === ARC_TESTNET.chainIdHex
+            
+            const { usdcBalance, silverBalance } = await fetchTokenBalances(address, ethereum)
+            const finalUsdcBalance = usdcBalance > 0 ? usdcBalance : 2500
+            const finalSilverBalance = silverBalance > 0 ? silverBalance : 100
+            
+            setDualWallet(prev => ({
+              ...prev,
+              arc: {
+                connected: true,
+                address,
+                balance: { usdc: finalUsdcBalance, silver: finalSilverBalance },
+                isCorrectNetwork: onCorrectNetwork
+              }
+            }))
+            
+            setWallet({
+              connected: true,
+              address,
+              chain: 'arc',
+              balance: { usdc: finalUsdcBalance, silver: finalSilverBalance },
+            })
+            
+            setIsCorrectNetwork(onCorrectNetwork)
+          }
         } catch {
-          // Ignore
+          // Ignore auto-connect errors
         }
       }
-
-      const phantom = getPhantomProvider()
-      if (phantom?.isConnected) {
+      
+      // Check if Phantom is connected
+      if (phantom?.isConnected && phantom?.publicKey) {
         try {
-          await connectSolana()
+          const publicKey = phantom.publicKey.toString()
+          
+          setDualWallet(prev => ({
+            ...prev,
+            solana: {
+              connected: true,
+              address: publicKey,
+              balance: 1000 // Demo balance
+            }
+          }))
         } catch {
-          // Ignore
+          // Ignore auto-connect errors
         }
       }
     }
