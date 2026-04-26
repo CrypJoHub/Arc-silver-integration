@@ -62,10 +62,7 @@ export function Header({
     }
   }
 
-  const handleSwitchNetwork = async (e?: React.MouseEvent) => {
-    e?.preventDefault()
-    e?.stopPropagation()
-    
+  const handleSwitchNetwork = async () => {
     if (!onSwitchNetwork) return
     
     setIsSwitching(true)
@@ -93,13 +90,11 @@ export function Header({
               <AlertTriangle className="h-4 w-4" />
               <span>Wrong network detected. Please switch to Arc Testnet.</span>
             </div>
-            <Button 
-              size="sm" 
-              variant="destructive"
-              onClick={(e) => handleSwitchNetwork(e)}
-              disabled={isSwitching}
-              className="gap-2 font-mono text-xs uppercase tracking-wide"
+            <button 
               type="button"
+              onClick={handleSwitchNetwork}
+              disabled={isSwitching}
+              className="inline-flex items-center gap-2 rounded-md bg-destructive px-3 py-1.5 font-mono text-xs uppercase tracking-wide text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
             >
               {isSwitching ? (
                 <RefreshCw className="h-3 w-3 animate-spin" />
@@ -107,7 +102,7 @@ export function Header({
                 <RefreshCw className="h-3 w-3" />
               )}
               Switch to Arc Testnet
-            </Button>
+            </button>
           </div>
         </div>
       )}
@@ -229,7 +224,10 @@ export function Header({
                 {!isCorrectNetwork && wallet.chain === 'arc' && onSwitchNetwork && (
                   <>
                     <DropdownMenuItem 
-                      onClick={(e) => handleSwitchNetwork(e)} 
+                      onSelect={(e) => {
+                        e.preventDefault()
+                        handleSwitchNetwork()
+                      }}
                       className="cursor-pointer text-accent font-mono text-xs"
                       disabled={isSwitching}
                     >

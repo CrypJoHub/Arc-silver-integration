@@ -106,12 +106,12 @@ export function useWallet() {
     }
   }, [getEVMProvider])
 
-  // Switch to Arc Network - THIS ACTUALLY CALLS METAMASK
+  // Switch to Arc Network - calls MetaMask to switch/add the network
   const switchToArcNetwork = useCallback(async (): Promise<boolean> => {
     const provider = getEVMProvider()
+    
     if (!provider) {
       setError('MetaMask not found. Please install MetaMask.')
-      // Open MetaMask download page
       window.open('https://metamask.io/download/', '_blank')
       return false
     }
@@ -130,7 +130,7 @@ export function useWallet() {
       }))
       return true
     } catch (switchError: unknown) {
-      const err = switchError as { code?: number }
+      const err = switchError as { code?: number; message?: string }
       
       // Error code 4902 means the chain hasn't been added to MetaMask yet
       if (err.code === 4902) {
