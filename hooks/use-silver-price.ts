@@ -14,7 +14,7 @@ interface PriceData {
   source: string
 }
 
-export function useSilverPrice(updateIntervalMs: number = 30000) {
+export function useSilverPrice(updateIntervalMs: number = 5000) {
   const [priceHistory, setPriceHistory] = useState<number[]>([])
   const [isLive, setIsLive] = useState(true)
   const [data, setData] = useState<PriceData | null>(null)
