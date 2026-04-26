@@ -26,7 +26,7 @@ import { ARC_TESTNET } from '@/lib/contracts'
 
 export default function ArcSilverApp() {
   const wallet = useWallet()
-  const silverPrice = useSilverPrice(5000)
+  const silverPrice = useSilverPrice(3000)
   const bridge = useBridge()
   const swap = useSwap()
   const vaultStats = useVaultStats()
