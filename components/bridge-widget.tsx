@@ -12,7 +12,6 @@ import {
   Shield,
   Zap,
   ArrowRight,
-  Wallet,
   AlertCircle
 } from 'lucide-react'
 import type { WalletState, BridgeTransaction, BridgeQuote } from '@/lib/types'
@@ -27,8 +26,6 @@ interface BridgeWidgetProps {
   onGetQuote: (amount: number) => Promise<BridgeQuote>
   onInitiateBridge: (amount: number, sourceAddress: string, destinationAddress: string) => Promise<BridgeTransaction>
   onClearTransaction: () => void
-  onConnectSolana: () => void
-  onConnectArc: () => void
 }
 
 export function BridgeWidget({
@@ -40,8 +37,6 @@ export function BridgeWidget({
   onGetQuote,
   onInitiateBridge,
   onClearTransaction,
-  onConnectSolana,
-  onConnectArc,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
@@ -147,7 +142,7 @@ export function BridgeWidget({
         {/* Wallet Connection Status */}
         <div className="rounded-lg border border-border/30 bg-muted/20 p-4 space-y-3">
           <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Required Connections
+            Wallet Status
           </p>
           <div className="grid grid-cols-2 gap-3">
             {/* Solana Wallet */}
@@ -173,15 +168,9 @@ export function BridgeWidget({
                   </p>
                 </div>
               ) : (
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
-                  onClick={onConnectSolana}
-                >
-                  <Wallet className="h-3 w-3 mr-1" />
-                  Connect Phantom
-                </Button>
+                <p className="font-mono text-[10px] text-muted-foreground">
+                  Not connected
+                </p>
               )}
             </div>
 
@@ -208,15 +197,9 @@ export function BridgeWidget({
                   </p>
                 </div>
               ) : (
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
-                  onClick={onConnectArc}
-                >
-                  <Wallet className="h-3 w-3 mr-1" />
-                  Connect MetaMask
-                </Button>
+                <p className="font-mono text-[10px] text-muted-foreground">
+                  Not connected
+                </p>
               )}
             </div>
           </div>
