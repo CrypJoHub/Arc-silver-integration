@@ -185,9 +185,12 @@ export function useWallet() {
         method: 'eth_call',
         params: [{ to: CONTRACT_ADDRESSES.usdc, data: usdcData }, 'latest'],
       }) as string
-      usdcBalance = parseInt(usdcResult, 16) / 1e6
+      if (usdcResult && usdcResult !== '0x') {
+        const parsed = parseInt(usdcResult, 16)
+        usdcBalance = isNaN(parsed) ? 0 : parsed / 1e6
+      }
     } catch {
-      // Failed to fetch USDC balance
+      // Contract may not exist or RPC failed - use 0
     }
 
     try {
@@ -196,9 +199,12 @@ export function useWallet() {
         method: 'eth_call',
         params: [{ to: CONTRACT_ADDRESSES.arcSilver, data: silverData }, 'latest'],
       }) as string
-      silverBalance = parseInt(silverResult, 16) / 1e18
+      if (silverResult && silverResult !== '0x') {
+        const parsed = parseInt(silverResult, 16)
+        silverBalance = isNaN(parsed) ? 0 : parsed / 1e18
+      }
     } catch {
-      // Failed to fetch ASLV balance
+      // Contract may not exist or RPC failed - use 0
     }
 
     return { usdcBalance, silverBalance }
