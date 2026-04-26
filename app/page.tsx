@@ -220,10 +220,10 @@ export default function ArcSilverApp() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-6">
-              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Docs</a>
-              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">GitHub</a>
-              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Contracts</a>
-              <a href="#" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Audit</a>
+              <a href="https://docs.arc.network" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Docs</a>
+              <a href="https://github.com/circlefin/arc-node" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">GitHub</a>
+              <a href="https://docs.arc.network/arc/references/contract-addresses" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Contracts</a>
+              <a href="https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/PDFs/ChainSecurity_Circle_CCTP_V2_audit%20(1).pdf" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-muted-foreground hover:text-foreground transition-colors">Audit</a>
             </div>
 
             <div className="flex items-center gap-4">
