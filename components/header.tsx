@@ -78,7 +78,7 @@ export function Header({
 
   const explorerUrl = wallet.chain === 'solana'
     ? `https://explorer.solana.com/address/${wallet.address}?cluster=devnet`
-    : `${ARC_TESTNET.blockExplorer}/address/${wallet.address}`
+    : `https://testnet.arcscan.app/address/${wallet.address}`
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
