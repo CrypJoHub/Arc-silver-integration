@@ -179,32 +179,40 @@ export function useWallet() {
     let usdcBalance = 0
     let silverBalance = 0
 
-    try {
-      const usdcData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
-      const usdcResult = await provider.request({
-        method: 'eth_call',
-        params: [{ to: CONTRACT_ADDRESSES.usdc, data: usdcData }, 'latest'],
-      }) as string
-      if (usdcResult && usdcResult !== '0x') {
-        const parsed = parseInt(usdcResult, 16)
-        usdcBalance = isNaN(parsed) ? 0 : parsed / 1e6
+    // Only fetch USDC if contract address is valid (not zero address)
+    const isValidUsdcContract = CONTRACT_ADDRESSES.usdc !== '0x0000000000000000000000000000000000000000'
+    const isValidSilverContract = CONTRACT_ADDRESSES.arcSilver !== '0x0000000000000000000000000000000000000000'
+
+    if (isValidUsdcContract) {
+      try {
+        const usdcData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
+        const usdcResult = await provider.request({
+          method: 'eth_call',
+          params: [{ to: CONTRACT_ADDRESSES.usdc, data: usdcData }, 'latest'],
+        }) as string
+        if (usdcResult && usdcResult !== '0x') {
+          const parsed = parseInt(usdcResult, 16)
+          usdcBalance = isNaN(parsed) ? 0 : parsed / 1e6
+        }
+      } catch {
+        // Contract may not exist or RPC failed - use 0
       }
-    } catch {
-      // Contract may not exist or RPC failed - use 0
     }
 
-    try {
-      const silverData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
-      const silverResult = await provider.request({
-        method: 'eth_call',
-        params: [{ to: CONTRACT_ADDRESSES.arcSilver, data: silverData }, 'latest'],
-      }) as string
-      if (silverResult && silverResult !== '0x') {
-        const parsed = parseInt(silverResult, 16)
-        silverBalance = isNaN(parsed) ? 0 : parsed / 1e18
+    if (isValidSilverContract) {
+      try {
+        const silverData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
+        const silverResult = await provider.request({
+          method: 'eth_call',
+          params: [{ to: CONTRACT_ADDRESSES.arcSilver, data: silverData }, 'latest'],
+        }) as string
+        if (silverResult && silverResult !== '0x') {
+          const parsed = parseInt(silverResult, 16)
+          silverBalance = isNaN(parsed) ? 0 : parsed / 1e18
+        }
+      } catch {
+        // Contract may not exist or RPC failed - use 0
       }
-    } catch {
-      // Contract may not exist or RPC failed - use 0
     }
 
     return { usdcBalance, silverBalance }

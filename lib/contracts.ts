@@ -10,25 +10,40 @@
  */
 
 // Contract Addresses - Arc Testnet
-// These would be replaced with actual deployed addresses
+// Official Arc Testnet contract addresses from docs.arc.network
 export const CONTRACT_ADDRESSES = {
-  // ArcSilver ERC-20 Token (ASLV)
-  arcSilver: '0x1234567890123456789012345678901234567890', // Deploy to testnet
+  // ArcSilver ERC-20 Token (ASLV) - Custom token for this app
+  // Note: This would need to be deployed for production use
+  arcSilver: '0x0000000000000000000000000000000000000000',
   
-  // SilverSwap Exchange
-  silverSwap: '0x2345678901234567890123456789012345678901', // Deploy to testnet
+  // SilverSwap Exchange - Custom contract for this app
+  // Note: This would need to be deployed for production use
+  silverSwap: '0x0000000000000000000000000000000000000000',
   
-  // Native USDC on Arc Testnet
-  usdc: '0x3456789012345678901234567890123456789012',
+  // Native USDC on Arc Testnet (Official Circle USDC ERC-20 interface)
+  // This is the real USDC contract on Arc Testnet - 6 decimals
+  usdc: '0x3600000000000000000000000000000000000000',
   
-  // Price Oracle (Chainlink-compatible)
-  priceOracle: '0x4567890123456789012345678901234567890123',
+  // EURC on Arc Testnet (Official Circle EURC)
+  eurc: '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a',
   
-  // Treasury Multisig
-  treasury: '0x5678901234567890123456789012345678901234',
+  // CCTP TokenMessenger for cross-chain transfers
+  cctpTokenMessenger: '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA',
   
-  // Proof of Reserve Oracle
-  proofOfReserve: '0x6789012345678901234567890123456789012345',
+  // Multicall3 for batched reads
+  multicall3: '0xcA11bde05977b3631167028862bE2a173976CA11',
+  
+  // Permit2 for token approvals
+  permit2: '0x000000000022D473030F116dDEE9F6B43aC78BA3',
+  
+  // Price Oracle (placeholder - would use Chainlink on mainnet)
+  priceOracle: '0x0000000000000000000000000000000000000000',
+  
+  // Treasury Multisig (placeholder)
+  treasury: '0x0000000000000000000000000000000000000000',
+  
+  // Proof of Reserve Oracle (placeholder)
+  proofOfReserve: '0x0000000000000000000000000000000000000000',
 }
 
 // Simplified ABIs for frontend interaction
@@ -100,11 +115,11 @@ export const USDC_ABI = [
  * - Deterministic Execution: Predictable transaction outcomes
  */
 export const ARC_TESTNET = {
-  chainId: 21894,
-  chainIdHex: '0x5586',
+  chainId: 5042002,
+  chainIdHex: '0x4CE092',
   name: 'Arc Testnet',
-  rpcUrl: 'https://rpc-testnet.arc.network',
-  wsUrl: 'wss://ws-testnet.arc.network',
+  rpcUrl: 'https://rpc.testnet.arc.network',
+  wsUrl: 'wss://ws.testnet.arc.network',
   blockExplorer: 'https://testnet.arcscan.app',
   nativeCurrency: {
     name: 'USDC',
@@ -121,12 +136,12 @@ export const ARC_TESTNET = {
 }
 
 export const ARC_MAINNET = {
-  chainId: 1271,
-  chainIdHex: '0x4F7',
+  chainId: 5042001,
+  chainIdHex: '0x4CE091',
   name: 'Arc',
   rpcUrl: 'https://rpc.arc.network',
   wsUrl: 'wss://ws.arc.network',
-  blockExplorer: 'https://explorer.arc.network',
+  blockExplorer: 'https://arcscan.app',
   nativeCurrency: {
     name: 'USDC',
     symbol: 'USDC',
