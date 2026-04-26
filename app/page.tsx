@@ -129,6 +129,7 @@ export default function ArcSilverApp() {
                 wallet={wallet.wallet}
                 dualWallet={wallet.dualWallet}
                 isLoading={bridge.isLoading}
+                pendingApproval={bridge.pendingApproval}
                 currentTransaction={bridge.currentTransaction}
                 onGetQuote={bridge.getQuote}
                 onInitiateBridge={bridge.initiateBridge}
@@ -139,11 +140,12 @@ export default function ArcSilverApp() {
             </div>
 
             {/* Swap Widget */}
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1" id="swap">
               <SwapWidget 
                 wallet={wallet.wallet}
                 pricePerGram={silverPrice.pricePerGram}
                 isLoading={swap.isLoading}
+                awaitingApproval={swap.awaitingApproval}
                 currentSwap={swap.currentSwap}
                 onCalculateSilver={swap.calculateSilverAmount}
                 onExecuteSwap={swap.executeSwap}

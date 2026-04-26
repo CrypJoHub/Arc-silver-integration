@@ -17,6 +17,7 @@ interface SwapWidgetProps {
   wallet: WalletState
   pricePerGram: number
   isLoading: boolean
+  awaitingApproval?: boolean
   currentSwap: SwapTransaction | null
   onCalculateSilver: (usdcAmount: number, pricePerGram: number) => number
   onExecuteSwap: (usdcAmount: number, pricePerGram: number) => Promise<SwapTransaction>
@@ -28,6 +29,7 @@ export function SwapWidget({
   wallet,
   pricePerGram,
   isLoading,
+  awaitingApproval = false,
   currentSwap,
   onCalculateSilver,
   onExecuteSwap,
@@ -141,6 +143,25 @@ export function SwapWidget({
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
+        {/* Awaiting Wallet Approval */}
+        {awaitingApproval && (
+          <div className="rounded-lg border border-accent/30 bg-accent/5 p-4 space-y-3">
+            <div className="flex items-center gap-3">
+              <Loader2 className="h-5 w-5 text-accent animate-spin" />
+              <div>
+                <p className="font-medium text-accent">Awaiting Wallet Approval</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Please confirm the transaction in your wallet...
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
+              <span>Waiting for signature</span>
+            </div>
+          </div>
+        )}
+
         {/* Success Message */}
         {showSuccess && currentSwap?.status === 'completed' && (
           <div className="rounded-lg border border-success/30 bg-success/5 p-4 space-y-2">
@@ -311,13 +332,18 @@ export function SwapWidget({
         {/* Swap Button */}
         <Button
           className="w-full h-12 text-base font-medium"
-          disabled={!canSwap || isLoading}
+          disabled={!canSwap || isLoading || awaitingApproval}
           onClick={handleSwap}
         >
-          {isLoading ? (
+          {awaitingApproval ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Swapping...
+              Confirm in Wallet...
+            </>
+          ) : isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Processing...
             </>
           ) : !wallet.connected ? (
             'Connect Wallet'

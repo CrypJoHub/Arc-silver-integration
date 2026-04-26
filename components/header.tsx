@@ -32,7 +32,7 @@ interface HeaderProps {
   onConnectArc: () => void
   onConnectEmail: () => void
   onDisconnect: () => void
-  onSwitchNetwork?: () => Promise<void>
+  onSwitchNetwork?: () => Promise<boolean>
   isCorrectNetwork?: boolean
 }
 
@@ -67,6 +67,8 @@ export function Header({
     setIsSwitching(true)
     try {
       await onSwitchNetwork()
+    } catch {
+      // Network switch failed, user may have rejected
     } finally {
       setIsSwitching(false)
     }

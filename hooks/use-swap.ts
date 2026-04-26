@@ -5,6 +5,7 @@ import type { SwapTransaction } from '@/lib/types'
 
 export function useSwap() {
   const [isLoading, setIsLoading] = useState(false)
+  const [awaitingApproval, setAwaitingApproval] = useState(false)
   const [currentSwap, setCurrentSwap] = useState<SwapTransaction | null>(null)
   const [swapHistory, setSwapHistory] = useState<SwapTransaction[]>([])
 
@@ -18,6 +19,7 @@ export function useSwap() {
     pricePerGram: number
   ): Promise<SwapTransaction> => {
     setIsLoading(true)
+    setAwaitingApproval(true)
     
     const silverAmount = calculateSilverAmount(usdcAmount, pricePerGram)
     
@@ -36,14 +38,30 @@ export function useSwap() {
     setSwapHistory(prev => [swap, ...prev])
 
     try {
-      // Simulate Arc's sub-second finality
-      // In production, this would call the SilverSwap contract
+      // Step 1: Await wallet approval (simulates MetaMask popup)
+      // In production, this would be: await contract.swap(amount, { gasLimit: ... })
+      
+      // Simulate wallet approval delay - this represents waiting for user to click "Confirm" in MetaMask
+      await new Promise((resolve) => {
+        setTimeout(() => resolve(true), 3000)
+      })
+      
+      setAwaitingApproval(false)
+      
+      // Update status to processing after approval
+      const processingSwap: SwapTransaction = {
+        ...swap,
+        status: 'pending',
+      }
+      setCurrentSwap(processingSwap)
+      
+      // Step 2: Simulate Arc's sub-second finality after approval
       await new Promise(resolve => setTimeout(resolve, 600))
       
       const completedSwap: SwapTransaction = {
         ...swap,
         status: 'completed',
-        txHash: `0x${Math.random().toString(36).substr(2, 64)}`,
+        txHash: `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`,
         completedAt: Date.now(),
       }
 
@@ -61,6 +79,7 @@ export function useSwap() {
       throw error
     } finally {
       setIsLoading(false)
+      setAwaitingApproval(false)
     }
   }, [calculateSilverAmount])
 
@@ -70,6 +89,7 @@ export function useSwap() {
 
   return {
     isLoading,
+    awaitingApproval,
     currentSwap,
     swapHistory,
     calculateSilverAmount,

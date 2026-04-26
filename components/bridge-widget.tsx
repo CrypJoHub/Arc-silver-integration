@@ -22,6 +22,7 @@ interface BridgeWidgetProps {
   wallet: WalletState
   dualWallet: DualWalletState
   isLoading: boolean
+  pendingApproval?: boolean
   currentTransaction: BridgeTransaction | null
   onGetQuote: (amount: number) => Promise<BridgeQuote>
   onInitiateBridge: (amount: number, sourceAddress: string, destinationAddress: string) => Promise<BridgeTransaction>
@@ -34,6 +35,7 @@ export function BridgeWidget({
   wallet,
   dualWallet,
   isLoading,
+  pendingApproval = false,
   currentTransaction,
   onGetQuote,
   onInitiateBridge,
@@ -45,7 +47,9 @@ export function BridgeWidget({
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
   const [isQuoting, setIsQuoting] = useState(false)
   const [destinationAddress, setDestinationAddress] = useState('')
-  const [awaitingApproval, setAwaitingApproval] = useState(false)
+  
+  // Use the pendingApproval prop from the hook instead of local state
+  const awaitingApproval = pendingApproval
 
   // Check if both wallets are connected
   const solanaConnected = dualWallet.solana.connected
@@ -83,14 +87,8 @@ export function BridgeWidget({
     const sourceAddress = dualWallet.solana.address!
     const targetAddress = destinationAddress || dualWallet.arc.address!
     
-    // Set awaiting approval state
-    setAwaitingApproval(true)
-    
-    try {
-      await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
-    } finally {
-      setAwaitingApproval(false)
-    }
+    // The pendingApproval state is managed by the useBridge hook
+    await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
   }
 
   const setMaxAmount = () => {
