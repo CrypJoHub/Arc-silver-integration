@@ -278,6 +278,15 @@ export function Header({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 shadow-soft-lg">
+                <DropdownMenuItem onClick={onConnectSolana} className="cursor-pointer">
+                  <div className="mr-2 flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-[#9945FF]/10 to-[#14F195]/10">
+                    <span className="text-[10px] font-bold bg-gradient-to-br from-[#9945FF] to-[#14F195] bg-clip-text text-transparent">SOL</span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span>Phantom</span>
+                    <span className="text-[10px] text-muted-foreground">Solana Devnet</span>
+                  </div>
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={onConnectArc} className="cursor-pointer">
                   <div className="mr-2 flex h-6 w-6 items-center justify-center rounded-lg bg-[#F6851B]/10">
                     <svg className="h-4 w-4" viewBox="0 0 35 33" fill="none">
