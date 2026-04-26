@@ -81,7 +81,7 @@ export function Header({
     : `https://testnet.arcscan.app/address/${wallet.address}`
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white/90 backdrop-blur-md shadow-sm">
       {/* Network Warning Banner */}
       {wallet.connected && !isCorrectNetwork && wallet.chain === 'arc' && (
         <div className="bg-destructive/10 border-b border-destructive/20 px-4 py-2">
@@ -110,11 +110,11 @@ export function Header({
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-card shadow-soft-md">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-purple-100 shadow-md">
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              className="h-6 w-6 text-accent"
+              className="h-6 w-6 text-purple-600"
               strokeWidth="1.5"
               stroke="currentColor"
             >
@@ -136,10 +136,10 @@ export function Header({
             </svg>
           </div>
           <div className="flex flex-col">
-            <span className="font-mono text-lg font-semibold tracking-tight text-foreground">
+            <span className="font-mono text-lg font-semibold tracking-tight text-gray-900">
               Arc Silver
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase tracking-widest text-gray-500">
               Cross-Chain Bridge
             </span>
           </div>
@@ -149,25 +149,25 @@ export function Header({
         <nav className="hidden items-center gap-8 md:flex">
           <Link 
             href="#bridge" 
-            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
           >
             Bridge
           </Link>
           <Link 
             href="#swap" 
-            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
           >
             Swap
           </Link>
           <Link 
             href="#vault" 
-            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
           >
             Vault
           </Link>
           <Link 
             href="#proof" 
-            className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+            className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
           >
             Reserves
           </Link>
@@ -180,7 +180,7 @@ export function Header({
               <DropdownMenuTrigger asChild>
                 <Button 
                   variant="outline" 
-                  className="gap-2 shadow-soft-sm bg-card hover:shadow-soft-md transition-shadow"
+                  className="gap-2 shadow-sm bg-white border-gray-200 hover:bg-gray-50 text-gray-700 transition-shadow"
                 >
                   <div className="flex h-2 w-2 items-center justify-center">
                     <span className={`absolute h-2 w-2 animate-ping rounded-full ${isCorrectNetwork ? 'bg-success' : 'bg-destructive'} opacity-75`} />
@@ -269,7 +269,7 @@ export function Header({
           ) : (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button className="gap-2 shadow-soft-md" disabled={isConnecting}>
+                <Button className="gap-2 shadow-md bg-purple-600 hover:bg-purple-700 text-white" disabled={isConnecting}>
                   <Wallet className="h-4 w-4" />
                   <span className="hidden sm:inline">
                     {isConnecting ? 'Connecting...' : 'Connect Wallet'}
@@ -328,32 +328,32 @@ export function Header({
 
       {/* Mobile Navigation */}
       {mobileMenuOpen && (
-        <div className="border-t border-border/40 bg-background md:hidden">
+        <div className="border-t border-gray-200 bg-white md:hidden">
           <nav className="flex flex-col p-4 space-y-4">
             <Link 
               href="#bridge" 
-              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
               onClick={() => setMobileMenuOpen(false)}
             >
               Bridge
             </Link>
             <Link 
               href="#swap" 
-              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
               onClick={() => setMobileMenuOpen(false)}
             >
               Swap
             </Link>
             <Link 
               href="#vault" 
-              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
               onClick={() => setMobileMenuOpen(false)}
             >
               Vault
             </Link>
             <Link 
               href="#proof" 
-              className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground transition-colors hover:text-foreground"
+              className="font-mono text-xs font-medium uppercase tracking-wide text-gray-600 transition-colors hover:text-purple-600"
               onClick={() => setMobileMenuOpen(false)}
             >
               Reserves
