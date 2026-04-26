@@ -242,11 +242,6 @@ export function useWallet() {
         // Failed to fetch SPL token balance
       }
 
-      // Use demo balance if no real balance
-      if (usdcBalance === 0) {
-        usdcBalance = 1000 // Demo balance
-      }
-
       // Update ONLY the Solana part of dualWallet - preserve Arc connection
       setDualWallet(prev => ({
         ...prev,
@@ -308,12 +303,8 @@ export function useWallet() {
       
       setIsCorrectNetwork(onCorrectNetwork)
 
-      // Fetch token balances
+      // Fetch real token balances
       const { usdcBalance, silverBalance } = await fetchTokenBalances(address, provider)
-
-      // Use demo balances if no real balance
-      const finalUsdcBalance = usdcBalance > 0 ? usdcBalance : 2500
-      const finalSilverBalance = silverBalance > 0 ? silverBalance : 100
 
       // Update ONLY the Arc part of dualWallet - preserve Solana connection
       setDualWallet(prev => ({
@@ -321,7 +312,7 @@ export function useWallet() {
         arc: {
           connected: true,
           address,
-          balance: { usdc: finalUsdcBalance, silver: finalSilverBalance },
+          balance: { usdc: usdcBalance, silver: silverBalance },
           isCorrectNetwork: onCorrectNetwork
         }
       }))
@@ -333,8 +324,8 @@ export function useWallet() {
         address,
         chain: 'arc',
         balance: {
-          usdc: finalUsdcBalance,
-          silver: finalSilverBalance,
+          usdc: usdcBalance,
+          silver: silverBalance,
         },
       }))
 
@@ -405,7 +396,7 @@ export function useWallet() {
         address,
         chain: 'arc',
         balance: {
-          usdc: 1000,
+          usdc: 0,
           silver: 0,
         },
       })
@@ -415,7 +406,7 @@ export function useWallet() {
         arc: {
           connected: true,
           address,
-          balance: { usdc: 1000, silver: 0 },
+          balance: { usdc: 0, silver: 0 },
           isCorrectNetwork: true
         }
       }))
@@ -487,6 +478,59 @@ export function useWallet() {
     }))
   }, [])
 
+  // Refresh all balances from chain
+  const refreshBalances = useCallback(async () => {
+    const provider = getEVMProvider()
+    const phantom = getPhantomProvider()
+
+    // Refresh Arc balances
+    if (provider && dualWallet.arc.connected && dualWallet.arc.address) {
+      const { usdcBalance, silverBalance } = await fetchTokenBalances(dualWallet.arc.address, provider)
+      setDualWallet(prev => ({
+        ...prev,
+        arc: { ...prev.arc, balance: { usdc: usdcBalance, silver: silverBalance } }
+      }))
+      if (wallet.chain === 'arc') {
+        setWallet(prev => ({ ...prev, balance: { usdc: usdcBalance, silver: silverBalance } }))
+      }
+    }
+
+    // Refresh Solana balances
+    if (phantom?.isConnected && dualWallet.solana.connected && dualWallet.solana.address) {
+      let usdcBalance = 0
+      try {
+        const tokenResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getTokenAccountsByOwner',
+            params: [
+              dualWallet.solana.address,
+              { mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' },
+              { encoding: 'jsonParsed' }
+            ],
+          }),
+        })
+        const tokenData = await tokenResponse.json()
+        const accounts = tokenData.result?.value || []
+        for (const account of accounts) {
+          usdcBalance += account.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0
+        }
+      } catch {
+        // Failed to fetch
+      }
+      setDualWallet(prev => ({
+        ...prev,
+        solana: { ...prev.solana, balance: usdcBalance }
+      }))
+      if (wallet.chain === 'solana') {
+        setWallet(prev => ({ ...prev, balance: { ...prev.balance, usdc: usdcBalance } }))
+      }
+    }
+  }, [getEVMProvider, getPhantomProvider, dualWallet, wallet.chain, fetchTokenBalances])
+
   // Check network on mount and periodically
   useEffect(() => {
     checkNetwork()
@@ -511,15 +555,13 @@ export function useWallet() {
             const onCorrectNetwork = chainId === ARC_TESTNET.chainIdHex
             
             const { usdcBalance, silverBalance } = await fetchTokenBalances(address, ethereum)
-            const finalUsdcBalance = usdcBalance > 0 ? usdcBalance : 2500
-            const finalSilverBalance = silverBalance > 0 ? silverBalance : 100
             
             setDualWallet(prev => ({
               ...prev,
               arc: {
                 connected: true,
                 address,
-                balance: { usdc: finalUsdcBalance, silver: finalSilverBalance },
+                balance: { usdc: usdcBalance, silver: silverBalance },
                 isCorrectNetwork: onCorrectNetwork
               }
             }))
@@ -528,7 +570,7 @@ export function useWallet() {
               connected: true,
               address,
               chain: 'arc',
-              balance: { usdc: finalUsdcBalance, silver: finalSilverBalance },
+              balance: { usdc: usdcBalance, silver: silverBalance },
             })
             
             setIsCorrectNetwork(onCorrectNetwork)
@@ -543,12 +585,38 @@ export function useWallet() {
         try {
           const publicKey = phantom.publicKey.toString()
           
+          // Fetch real SPL USDC balance
+          let usdcBalance = 0
+          try {
+            const tokenResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'getTokenAccountsByOwner',
+                params: [
+                  publicKey,
+                  { mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' },
+                  { encoding: 'jsonParsed' }
+                ],
+              }),
+            })
+            const tokenData = await tokenResponse.json()
+            const accounts = tokenData.result?.value || []
+            for (const account of accounts) {
+              usdcBalance += account.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0
+            }
+          } catch {
+            // Failed to fetch SPL token balance
+          }
+          
           setDualWallet(prev => ({
             ...prev,
             solana: {
               connected: true,
               address: publicKey,
-              balance: 1000 // Demo balance
+              balance: usdcBalance
             }
           }))
         } catch {
@@ -573,6 +641,7 @@ export function useWallet() {
     disconnect,
     switchChain,
     updateBalance,
+    refreshBalances,
     switchToArcNetwork,
   }
 }
