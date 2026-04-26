@@ -94,7 +94,11 @@ export function useWallet() {
     
     try {
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
-      const correct = chainId === ARC_TESTNET.chainIdHex
+      // Normalize chain ID comparison - MetaMask may return lowercase or different format
+      const normalizedChainId = chainId.toLowerCase()
+      const expectedChainId = ARC_TESTNET.chainIdHex.toLowerCase()
+      const correct = normalizedChainId === expectedChainId
+      
       setIsCorrectNetwork(correct)
       setDualWallet(prev => ({
         ...prev,
@@ -291,9 +295,9 @@ export function useWallet() {
       }
       const address = accounts[0]
 
-      // Check current network
+      // Check current network - normalize for case-insensitive comparison
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
-      let onCorrectNetwork = chainId === ARC_TESTNET.chainIdHex
+      let onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase()
       
       // If not on correct network, prompt to switch
       if (!onCorrectNetwork) {
@@ -360,7 +364,9 @@ export function useWallet() {
 
         // Listen for chain changes
         provider.on('chainChanged', (chainId: unknown) => {
-          const correct = (chainId as string) === ARC_TESTNET.chainIdHex
+          const normalizedChainId = (chainId as string).toLowerCase()
+          const expectedChainId = ARC_TESTNET.chainIdHex.toLowerCase()
+          const correct = normalizedChainId === expectedChainId
           setIsCorrectNetwork(correct)
           setDualWallet(prev => ({
             ...prev,
@@ -552,7 +558,7 @@ export function useWallet() {
           if (accounts?.length > 0) {
             const address = accounts[0]
             const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
-            const onCorrectNetwork = chainId === ARC_TESTNET.chainIdHex
+            const onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase()
             
             const { usdcBalance, silverBalance } = await fetchTokenBalances(address, ethereum)
             

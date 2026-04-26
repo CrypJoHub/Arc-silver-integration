@@ -100,12 +100,12 @@ export const USDC_ABI = [
  * - Deterministic Execution: Predictable transaction outcomes
  */
 export const ARC_TESTNET = {
-  chainId: 1270,
-  chainIdHex: '0x4F6',
+  chainId: 5042002,
+  chainIdHex: '0x4CE092',
   name: 'Arc Testnet',
   rpcUrl: 'https://rpc-testnet.arc.network',
   wsUrl: 'wss://ws-testnet.arc.network',
-  blockExplorer: 'https://testnet.explorer.arc.network',
+  blockExplorer: 'https://testnet.arcscan.app',
   nativeCurrency: {
     name: 'USDC',
     symbol: 'USDC',
