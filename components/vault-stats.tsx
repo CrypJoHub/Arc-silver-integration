@@ -173,8 +173,19 @@ export function VaultStats({
                 {stats.lastAuditDate} by {stats.auditor}
               </p>
             </div>
-            <Button variant="outline" size="sm" className="font-mono text-xs uppercase tracking-wide">
-              View Report
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="font-mono text-xs uppercase tracking-wide"
+              asChild
+            >
+              <a 
+                href="https://chain.link/proof-of-reserve" 
+                target="_blank" 
+                rel="noopener noreferrer"
+              >
+                View Report
+              </a>
             </Button>
           </div>
         </div>
