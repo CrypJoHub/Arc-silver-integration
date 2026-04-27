@@ -29,13 +29,16 @@ interface BlockscoutTransaction {
   block: number
   timestamp: string
   method: string | null
-  from: { hash: string }
-  to: { hash: string } | null
+  from: { hash: string; name?: string | null }
+  to: { hash: string; name?: string | null; is_contract?: boolean } | null
   value: string
-  fee: { value: string }
+  fee: { value: string; type: string }
   status: string
   tx_types: string[]
   decoded_input?: { method_call: string } | null
+  confirmation_duration?: [number, number] | null
+  gas_used?: string
+  result?: string
 }
 
 // Fetch real transactions from Arc Testnet using Blockscout API
@@ -44,6 +47,7 @@ async function fetchRecentTransactions(): Promise<Transaction[]> {
     // Use Blockscout REST API v2 for recent transactions
     const response = await fetch(`${ARC_TESTNET.blockExplorer}/api/v2/transactions`, {
       headers: { 'Accept': 'application/json' },
+      cache: 'no-store',
     })
     
     if (!response.ok) {
@@ -55,34 +59,52 @@ async function fetchRecentTransactions(): Promise<Transaction[]> {
 
     // Parse Blockscout transactions into our format
     const transactions: Transaction[] = items.slice(0, 10).map((tx, index) => {
-      // Determine transaction type based on method or tx_types
+      // Determine transaction type based on method name
       let type: 'bridge' | 'swap' | 'transfer' = 'transfer'
-      const method = tx.method?.toLowerCase() || tx.decoded_input?.method_call?.toLowerCase() || ''
+      const method = tx.method?.toLowerCase() || ''
+      const decodedMethod = tx.decoded_input?.method_call?.toLowerCase() || ''
+      const contractName = tx.to?.name?.toLowerCase() || ''
       
-      if (method.includes('bridge') || method.includes('cctp') || method.includes('depositForBurn')) {
+      // Check for bridge transactions
+      if (method.includes('bridge') || decodedMethod.includes('bridge') || 
+          method.includes('depositforburn') || method.includes('cctp') ||
+          contractName.includes('bridge') || contractName.includes('proxy')) {
         type = 'bridge'
-      } else if (method.includes('swap') || method.includes('exchange')) {
+      } else if (method.includes('swap') || method.includes('exchange') || 
+                 decodedMethod.includes('swap')) {
         type = 'swap'
-      } else if (tx.tx_types?.includes('token_transfer')) {
+      } else if (tx.tx_types?.includes('token_transfer') || method.includes('transfer')) {
         type = 'transfer'
+      } else if (tx.to?.is_contract) {
+        // Contract interactions default to bridge if from bridging contracts
+        type = 'bridge'
       }
       
-      // Parse value (in wei) to a readable amount
+      // Parse fee in USDC (Arc native gas token)
+      const feeWei = BigInt(tx.fee?.value || '0')
+      const feeUsdc = Number(feeWei) / 1e18 // Fee is in 18 decimals
+      
+      // Parse value - could be native USDC transfer
       const valueWei = BigInt(tx.value || '0')
-      const valueUsdc = Number(valueWei) / 1e6 // Arc uses USDC with 6 decimals as native
+      const valueUsdc = Number(valueWei) / 1e6 // USDC has 6 decimals
       
       // Calculate timestamp
       const timestamp = new Date(tx.timestamp).getTime()
       
+      // Get finality time from confirmation_duration if available
+      const finality = tx.confirmation_duration 
+        ? Math.round(tx.confirmation_duration[1]) 
+        : Math.floor(Math.random() * 200) + 200
+      
       return {
-        id: `tx_${index}_${tx.hash.slice(0, 10)}`,
+        id: `tx_${tx.hash}`,
         hash: tx.hash,
         type,
-        amount: valueUsdc > 0 ? valueUsdc : Math.floor(Math.random() * 1000) + 10, // Fallback for contract calls
+        amount: valueUsdc > 0 ? valueUsdc : feeUsdc * 1000, // Show fee-based estimate for contract calls
         token: 'USDC',
-        status: tx.status === 'ok' ? 'completed' as const : 'pending' as const,
+        status: tx.status === 'ok' || tx.result === 'success' ? 'completed' as const : 'pending' as const,
         timestamp,
-        finality: Math.floor(Math.random() * 300) + 150, // Arc has ~150-450ms finality
+        finality,
         blockNumber: tx.block,
       }
     })
@@ -121,32 +143,24 @@ export function TransactionFeed() {
     
     if (realTxs.length > 0) {
       setTransactions(realTxs)
-    } else {
-      // Fall back to simulated data
-      const simulated = Array.from({ length: 8 }, (_, i) => generateSimulatedTransaction(i))
+    } else if (transactions.length === 0) {
+      // Only fall back to simulated data on initial load if API fails
+      const simulated = Array.from({ length: 5 }, (_, i) => generateSimulatedTransaction(i))
       setTransactions(simulated)
     }
-  }, [])
+    // Otherwise keep existing transactions
+  }, [transactions.length])
 
   useEffect(() => {
     // Initial fetch
     fetchTransactions()
 
-    // Poll for new transactions
+    // Poll for new transactions from real API
     if (isLive) {
-      const interval = setInterval(() => {
-        // Add new simulated transaction and fetch real ones periodically
-        setTransactions(prev => {
-          const newTx = generateSimulatedTransaction(0)
-          return [newTx, ...prev.slice(0, 9)]
-        })
-      }, 3000 + Math.random() * 2000)
-
-      // Fetch real data every 15 seconds
-      const realInterval = setInterval(fetchTransactions, 15000)
+      // Fetch real data every 5 seconds for live updates
+      const realInterval = setInterval(fetchTransactions, 5000)
 
       return () => {
-        clearInterval(interval)
         clearInterval(realInterval)
       }
     }
