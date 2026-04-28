@@ -38,12 +38,11 @@ export default function ArcSilverApp() {
      (window as { ethereum?: { chainId?: string } }).ethereum?.chainId === ARC_TESTNET.chainIdHex)
 
   return (
-    <div className="min-h-screen gradient-bg">
-      {/* Subtle gradient background decorations */}
+    <div className="min-h-screen bg-gray-50">
+      {/* Clean minimal background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-0 w-[500px] h-[500px] bg-indigo-500/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-teal-500/10 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-slate-400/5 rounded-full blur-3xl" />
+        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-lime-100/40 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gray-100 rounded-full blur-3xl" />
       </div>
 
       <div className="relative z-10">
@@ -61,20 +60,20 @@ export default function ArcSilverApp() {
           {/* Hero Section */}
           <section className="mb-16 text-center">
             <div className="mx-auto max-w-3xl space-y-8">
-              <div className="inline-flex items-center gap-2 rounded-full bg-slate-800/80 backdrop-blur-sm border border-slate-700/50 shadow-lg px-5 py-2">
-                <Shield className="h-4 w-4 text-indigo-400" />
-                <span className="font-mono text-xs uppercase tracking-wider text-slate-300">Architects Program</span>
-                <span className="font-mono text-xs uppercase tracking-wider text-teal-400 font-medium">Silver-Standard</span>
+              <div className="inline-flex items-center gap-2 rounded-full bg-white border border-gray-200 shadow-sm px-5 py-2">
+                <Shield className="h-4 w-4 text-gray-900" />
+                <span className="font-mono text-xs uppercase tracking-wider text-gray-500">Architects Program</span>
+                <span className="font-mono text-xs uppercase tracking-wider text-lime-600 font-medium">Silver-Standard</span>
               </div>
               
-              <h1 className="font-mono text-4xl font-bold tracking-tight text-white sm:text-5xl lg:text-6xl text-balance">
+              <h1 className="font-sans text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl text-balance">
                 Bridge Silver to the{' '}
-                <span className="bg-gradient-to-r from-indigo-400 to-teal-400 bg-clip-text text-transparent">
+                <span className="text-gray-900">
                   Future of Finance
                 </span>
               </h1>
               
-              <p className="mx-auto max-w-2xl text-lg text-slate-300 text-pretty">
+              <p className="mx-auto max-w-2xl text-lg text-gray-600 text-pretty">
                 Cross-chain silver-backed tokens powered by Circle CCTP. Bridge USDC from Solana to Arc 
                 and swap for ASLV tokens - each representing 1 gram of physical silver.
               </p>
@@ -82,7 +81,7 @@ export default function ArcSilverApp() {
               <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
                 <Button 
                   size="lg" 
-                  className="gap-2 rounded-full px-8 py-6 text-base font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition-all" 
+                  className="gap-2 rounded-full px-8 py-6 text-base font-semibold bg-gray-900 hover:bg-gray-800 text-white shadow-lg transition-all" 
                   onClick={() => document.getElementById('bridge')?.scrollIntoView({ behavior: 'smooth' })}
                 >
                   Start Bridging
@@ -91,7 +90,7 @@ export default function ArcSilverApp() {
                 <Button 
                   size="lg" 
                   variant="outline"
-                  className="gap-2 rounded-full px-8 py-6 text-base font-semibold border-slate-600 text-slate-200 hover:bg-slate-800 hover:border-slate-500 shadow-lg transition-all" 
+                  className="gap-2 rounded-full px-8 py-6 text-base font-semibold border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 shadow-sm transition-all" 
                   onClick={() => document.getElementById('proof')?.scrollIntoView({ behavior: 'smooth' })}
                 >
                   View Proof of Reserve
@@ -101,17 +100,17 @@ export default function ArcSilverApp() {
 
               {/* Key Stats */}
               <div className="flex flex-wrap items-center justify-center gap-3 pt-6">
-                <div className="flex items-center gap-2 rounded-full bg-slate-800/60 backdrop-blur-sm border border-slate-700/50 px-4 py-2">
-                  <Zap className="h-4 w-4 text-emerald-400" />
-                  <span className="font-mono text-sm text-slate-300">Sub-second finality</span>
+                <div className="flex items-center gap-2 rounded-full bg-white border border-gray-200 px-4 py-2">
+                  <Zap className="h-4 w-4 text-lime-600" />
+                  <span className="font-mono text-sm text-gray-700">Sub-second finality</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-full bg-slate-800/60 backdrop-blur-sm border border-slate-700/50 px-4 py-2">
-                  <Shield className="h-4 w-4 text-indigo-400" />
-                  <span className="font-mono text-sm text-slate-300">100% backed</span>
+                <div className="flex items-center gap-2 rounded-full bg-white border border-gray-200 px-4 py-2">
+                  <Shield className="h-4 w-4 text-gray-900" />
+                  <span className="font-mono text-sm text-gray-700">100% backed</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-full bg-slate-800/60 backdrop-blur-sm border border-slate-700/50 px-4 py-2">
-                  <Coins className="h-4 w-4 text-teal-400" />
-                  <span className="font-mono text-sm text-slate-300">Native USDC gas</span>
+                <div className="flex items-center gap-2 rounded-full bg-white border border-gray-200 px-4 py-2">
+                  <Coins className="h-4 w-4 text-gray-700" />
+                  <span className="font-mono text-sm text-gray-700">Native USDC gas</span>
                 </div>
               </div>
             </div>
@@ -199,14 +198,14 @@ export default function ArcSilverApp() {
           </section>
 
           {/* Footer */}
-          <footer className="border-t border-slate-700/50 pt-8 pb-12 bg-slate-900/60 backdrop-blur-sm rounded-t-2xl mt-8">
+          <footer className="border-t border-gray-200 pt-8 pb-12 bg-white rounded-t-2xl mt-8">
             <div className="flex flex-col items-center justify-between gap-6 sm:flex-row px-6">
               <div className="flex items-center gap-3">
-                <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-slate-800 border border-slate-700/50">
+                <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 border border-gray-200">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
-                    className="h-7 w-7 text-indigo-400"
+                    className="h-7 w-7 text-gray-900"
                     strokeWidth="1.5"
                     stroke="currentColor"
                   >
@@ -228,31 +227,31 @@ export default function ArcSilverApp() {
                   </svg>
                 </div>
                 <div>
-                  <p className="font-mono font-semibold text-white">Arc Silver</p>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400">Architects Program</p>
+                  <p className="font-mono font-semibold text-gray-900">Arc Silver</p>
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-gray-500">Architects Program</p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-6">
-                <a href="https://docs.arc.network" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-slate-400 hover:text-indigo-400 transition-colors">Docs</a>
-                <a href="https://github.com/circlefin/arc-node" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-slate-400 hover:text-indigo-400 transition-colors">GitHub</a>
-                <a href="https://docs.arc.network/arc/references/contract-addresses" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-slate-400 hover:text-indigo-400 transition-colors">Contracts</a>
-                <a href="https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/PDFs/ChainSecurity_Circle_CCTP_V2_audit%20(1).pdf" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-slate-400 hover:text-indigo-400 transition-colors">Audit</a>
+                <a href="https://docs.arc.network" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Docs</a>
+                <a href="https://github.com/circlefin/arc-node" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">GitHub</a>
+                <a href="https://docs.arc.network/arc/references/contract-addresses" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Contracts</a>
+                <a href="https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/PDFs/ChainSecurity_Circle_CCTP_V2_audit%20(1).pdf" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Audit</a>
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 rounded-full bg-slate-800 border border-slate-700/50 px-4 py-2">
+                <div className="flex items-center gap-2 rounded-full bg-gray-100 border border-gray-200 px-4 py-2">
                   <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
-                  <span className="text-xs text-slate-300">Solana</span>
+                  <span className="text-xs text-gray-700">Solana</span>
                 </div>
-                <div className="flex items-center gap-2 rounded-full bg-slate-800 border border-slate-700/50 px-4 py-2">
-                  <div className="h-4 w-4 rounded-full bg-gradient-to-br from-indigo-500 to-teal-400" />
-                  <span className="text-xs text-slate-300">Arc</span>
+                <div className="flex items-center gap-2 rounded-full bg-gray-100 border border-gray-200 px-4 py-2">
+                  <div className="h-4 w-4 rounded-full bg-gray-900" />
+                  <span className="text-xs text-gray-700">Arc</span>
                 </div>
               </div>
             </div>
 
-            <div className="mt-8 text-center font-mono text-[10px] uppercase tracking-widest text-slate-500">
+            <div className="mt-8 text-center font-mono text-[10px] uppercase tracking-widest text-gray-400">
               <p>Powered by Circle CCTP / Arc Network</p>
               <p className="mt-1">Architects Program Level 5 Submission</p>
             </div>
