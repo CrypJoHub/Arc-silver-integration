@@ -336,6 +336,7 @@ export function useWallet() {
       // Check current network - normalize for case-insensitive comparison
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
       const chainIdInt = parseInt(chainId, 16)
+      
       let onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
       
       // If not on correct network, prompt to switch

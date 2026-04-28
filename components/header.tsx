@@ -180,20 +180,29 @@ export function Header({
               <DropdownMenuContent align="end" className="w-64 shadow-soft-lg">
                 {/* Wallet Status */}
                 <div className="px-3 py-2 space-y-2">
-                  <p className="text-xs text-muted-foreground">Connected Wallets</p>
+                  <p className="text-xs text-muted-foreground">Wallets</p>
                   
                   {/* Solana Status */}
                   <div 
                     className={`flex items-center justify-between p-2 rounded-md cursor-pointer transition-colors ${
                       wallet.chain === 'solana' ? 'bg-muted' : 'hover:bg-muted/50'
-                    } ${!dualWallet.solana.connected ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    onClick={() => dualWallet.solana.connected && onSwitchChain('solana')}
+                    }`}
+                    onClick={() => {
+                      if (dualWallet.solana.connected) {
+                        onSwitchChain('solana')
+                      } else {
+                        onConnectSolana()
+                      }
+                    }}
                   >
                     <div className="flex items-center gap-2">
                       <div className="h-5 w-5 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195] flex items-center justify-center">
                         <span className="text-[9px] font-bold text-white">S</span>
                       </div>
                       <span className="text-sm font-medium">Solana</span>
+                      {!dualWallet.solana.connected && (
+                        <span className="text-[10px] text-muted-foreground">(Click to connect)</span>
+                      )}
                     </div>
                     <span className={`h-2 w-2 rounded-full ${dualWallet.solana.connected ? 'bg-green-500' : 'bg-muted-foreground/30'}`} />
                   </div>
@@ -202,15 +211,24 @@ export function Header({
                   <div 
                     className={`flex items-center justify-between p-2 rounded-md cursor-pointer transition-colors ${
                       wallet.chain === 'arc' ? 'bg-muted' : 'hover:bg-muted/50'
-                    } ${!dualWallet.arc.connected ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    onClick={() => dualWallet.arc.connected && onSwitchChain('arc')}
+                    }`}
+                    onClick={() => {
+                      if (dualWallet.arc.connected) {
+                        onSwitchChain('arc')
+                      } else {
+                        onConnectArc()
+                      }
+                    }}
                   >
                     <div className="flex items-center gap-2">
                       <div className="h-5 w-5 rounded-full bg-accent flex items-center justify-center">
                         <span className="text-[9px] font-bold text-accent-foreground">A</span>
                       </div>
                       <span className="text-sm font-medium">Arc</span>
-                      {!isCorrectNetwork && dualWallet.arc.connected && (
+                      {!dualWallet.arc.connected && (
+                        <span className="text-[10px] text-muted-foreground">(Click to connect)</span>
+                      )}
+                      {dualWallet.arc.connected && !dualWallet.arc.isCorrectNetwork && (
                         <span className="text-[10px] text-amber-600">(Wrong Network)</span>
                       )}
                     </div>
