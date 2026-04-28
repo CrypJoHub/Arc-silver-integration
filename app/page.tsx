@@ -21,6 +21,7 @@ import {
   Coins,
   ExternalLink
 } from 'lucide-react'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { ARC_TESTNET } from '@/lib/contracts'
 
@@ -200,36 +201,17 @@ export default function ArcSilverApp() {
           {/* Footer */}
           <footer className="border-t border-gray-200 pt-8 pb-12 bg-white rounded-t-2xl mt-8">
             <div className="flex flex-col items-center justify-between gap-6 sm:flex-row px-6">
-              <div className="flex items-center gap-3">
-                <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-gray-100 border border-gray-200">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    className="h-7 w-7 text-gray-900"
-                    strokeWidth="1.5"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 3L2 9l10 6 10-6-10-6z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M2 17l10 6 10-6"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M2 13l10 6 10-6"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <p className="font-mono font-semibold text-gray-900">Arc Silver</p>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-gray-500">Architects Program</p>
-                </div>
+              <div className="flex items-center gap-2">
+                <Image
+                  src="/images/arc-logo.jpeg"
+                  alt="Arc"
+                  width={100}
+                  height={36}
+                  className="h-9 w-auto object-contain"
+                />
+                <span className="font-mono text-[10px] uppercase tracking-widest text-gray-500">
+                  Silver
+                </span>
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-6">

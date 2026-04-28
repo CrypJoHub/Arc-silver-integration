@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { 
   DropdownMenu,
@@ -107,40 +108,18 @@ export function Header({
 
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-3">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-6 w-6 text-white"
-              strokeWidth="1.5"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 3L2 9l10 6 10-6-10-6z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M2 17l10 6 10-6"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M2 13l10 6 10-6"
-              />
-            </svg>
-          </div>
-          <div className="flex flex-col">
-            <span className="font-sans text-lg font-semibold tracking-tight text-gray-900">
-              Arc Silver
-            </span>
-            <span className="font-mono text-[10px] uppercase tracking-widest text-gray-500">
-              Cross-Chain Bridge
-            </span>
-          </div>
+        <Link href="/" className="flex items-center gap-2">
+          <Image
+            src="/images/arc-logo.jpeg"
+            alt="Arc"
+            width={120}
+            height={40}
+            className="h-10 w-auto object-contain"
+            priority
+          />
+          <span className="font-mono text-[10px] uppercase tracking-widest text-gray-500 hidden sm:block">
+            Silver
+          </span>
         </Link>
 
         {/* Desktop Navigation */}
