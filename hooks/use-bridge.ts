@@ -152,20 +152,44 @@ export function useBridge() {
         lastValidBlockHeight,
       }, 'confirmed')
       
-      // Step 2: Attestation (in production, this would wait for Circle attestation)
+      // Step 2: Update status to attesting while we call the bridge API
       const attestedTx: BridgeTransaction = {
         ...txWithHash,
-        attestationHash: `0x${signature.slice(0, 64)}`,
+        attestationHash: signature,
+        status: 'attesting',
       }
       setCurrentTransaction(attestedTx)
       setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? attestedTx : t))
 
-      // Step 3: Complete bridge (in production, USDC would be minted on Arc)
-      // For devnet demo, we mark as completed after Solana confirmation
+      // Step 3: Call the bridge API to send real USDC on Arc Testnet
+      const bridgeResponse = await fetch('/api/bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          solanaSignature: signature,
+          arcDestinationAddress: destinationAddress,
+          expectedSolAmount: amount,
+        }),
+      })
+      
+      const bridgeResult = await bridgeResponse.json()
+      
+      if (!bridgeResult.success) {
+        // Bridge API failed - but Solana tx succeeded, mark as partial failure
+        const partialTx: BridgeTransaction = {
+          ...attestedTx,
+          status: 'failed',
+        }
+        setCurrentTransaction(partialTx)
+        setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? partialTx : t))
+        throw new Error(bridgeResult.error || 'Failed to complete bridge on Arc')
+      }
+      
+      // Step 4: Bridge complete - real USDC sent on Arc Testnet
       const completedTx: BridgeTransaction = {
         ...attestedTx,
         status: 'completed',
-        txHashDestination: `0x${Date.now().toString(16)}${Math.random().toString(16).slice(2, 50)}`,
+        txHashDestination: bridgeResult.arcTxHash,
         completedAt: Date.now(),
       }
       setCurrentTransaction(completedTx)

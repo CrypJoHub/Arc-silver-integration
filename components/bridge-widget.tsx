@@ -31,7 +31,6 @@ interface BridgeWidgetProps {
   onConnectArc?: () => void
   isConnecting?: boolean
   onRefreshBalances?: () => Promise<void>
-  onAddBridgedUsdc?: (amount: number) => void
 }
 
 export function BridgeWidget({
@@ -47,7 +46,6 @@ export function BridgeWidget({
   onConnectArc,
   isConnecting = false,
   onRefreshBalances,
-  onAddBridgedUsdc,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
@@ -95,18 +93,14 @@ export function BridgeWidget({
 
     const sourceAddress = dualWallet.solana.address!
     const targetAddress = destinationAddress || dualWallet.arc.address!
-    const bridgedUsdcAmount = quote.outputAmount
     
     try {
-      // The pendingApproval state is managed by the useBridge hook
+      // The bridge hook will:
+      // 1. Send SOL on Solana Devnet
+      // 2. Call the bridge API to send real USDC on Arc Testnet
       await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
       
-      // Add bridged USDC to Arc balance (simulated mint on Arc)
-      if (onAddBridgedUsdc) {
-        onAddBridgedUsdc(bridgedUsdcAmount)
-      }
-      
-      // Refresh Solana balance after SOL was sent
+      // Refresh balances after bridge completes (both Solana and Arc)
       if (onRefreshBalances) {
         await onRefreshBalances()
       }
@@ -174,14 +168,14 @@ export function BridgeWidget({
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
-        {/* Devnet Notice */}
-        <div className="rounded-lg border border-blue-500/30 bg-blue-50 p-3">
+        {/* Testnet Notice */}
+        <div className="rounded-lg border border-green-500/30 bg-green-50 p-3">
           <div className="flex items-start gap-2">
-            <Shield className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+            <Shield className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
             <div>
-              <p className="font-mono text-xs font-medium text-blue-800">Devnet Demo</p>
-              <p className="font-mono text-[10px] text-blue-700 mt-0.5">
-                This bridge uses Solana Devnet. SOL is sent to the Arc Bridge Treasury (Devnet Faucet address) and USDC is minted on Arc Testnet. Only use testnet/devnet funds.
+              <p className="font-mono text-xs font-medium text-green-800">Live Testnet Bridge</p>
+              <p className="font-mono text-[10px] text-green-700 mt-0.5">
+                Real SOL transfers on Solana Devnet, real USDC sent on Arc Testnet. Only use testnet funds - get Devnet SOL from the Solana faucet.
               </p>
             </div>
           </div>

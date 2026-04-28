@@ -529,30 +529,6 @@ export function useWallet() {
     }))
   }, [])
 
-  // Add USDC to Arc balance (for bridge completion)
-  const addBridgedUsdc = useCallback((usdcAmount: number) => {
-    setDualWallet(prev => ({
-      ...prev,
-      arc: {
-        ...prev.arc,
-        balance: {
-          ...prev.arc.balance,
-          usdc: prev.arc.balance.usdc + usdcAmount,
-        },
-      },
-    }))
-    // Also update main wallet if on Arc
-    if (wallet.chain === 'arc') {
-      setWallet(prev => ({
-        ...prev,
-        balance: {
-          ...prev.balance,
-          usdc: prev.balance.usdc + usdcAmount,
-        },
-      }))
-    }
-  }, [wallet.chain])
-
   // Refresh all balances from chain
   const refreshBalances = useCallback(async () => {
     const provider = getEVMProvider()
@@ -756,7 +732,6 @@ export function useWallet() {
     disconnect,
     switchChain,
     updateBalance,
-    addBridgedUsdc,
     refreshBalances,
     switchToArcNetwork,
   }
