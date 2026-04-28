@@ -173,7 +173,7 @@ export function BridgeWidget({
             <div>
               <p className="font-mono text-xs font-medium text-blue-800">Devnet Demo</p>
               <p className="font-mono text-[10px] text-blue-700 mt-0.5">
-                This bridge uses Solana Devnet. Phantom may show a warning about sending to an unknown address - this is expected for demo purposes. Only use testnet/devnet funds.
+                This bridge uses Solana Devnet. SOL is sent to the Arc Bridge Treasury (Devnet Faucet address) and USDC is minted on Arc Testnet. Only use testnet/devnet funds.
               </p>
             </div>
           </div>

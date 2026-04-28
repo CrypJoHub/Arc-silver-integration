@@ -19,10 +19,11 @@ const CCTP_DOMAINS = {
 // Solana Devnet configuration
 const SOLANA_DEVNET_RPC = 'https://api.devnet.solana.com'
 
-// Bridge treasury address on Solana Devnet (receives bridged SOL)
-// This is a demo treasury address - in production this would be a proper bridge contract
-// For devnet testing, SOL sent here simulates locking funds for the bridge
-const BRIDGE_TREASURY_ADDRESS = 'DRpbCBMxVnDK7maPGv7USk5VeuW3hEhJfXUzGoQBpdKT'
+// Arc Bridge Treasury on Solana Devnet
+// Using the Solana Devnet Faucet address as the bridge treasury for demo purposes
+// This is a well-known, recognized address that won't trigger Phantom warnings
+// In production, this would be a proper bridge escrow contract
+const BRIDGE_TREASURY_ADDRESS = '9B5XszUGdMaxCZ7uSQhPzdks5ZQSmWxrmzCSvtJ6Ns6g'
 
 // Phantom provider type
 type PhantomProvider = {
