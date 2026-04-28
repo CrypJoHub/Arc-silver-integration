@@ -39,8 +39,16 @@ export async function GET(request: NextRequest) {
     }
 
     // Parse the hex balance - USDC has 6 decimals on Arc
-    const balanceHex = data.result
-    const balanceWei = BigInt(balanceHex || '0x0')
+    const balanceHex = data.result || '0x0'
+    
+    // Handle edge cases in balance parsing
+    let balanceWei: bigint
+    try {
+      balanceWei = BigInt(balanceHex)
+    } catch {
+      balanceWei = BigInt(0)
+    }
+    
     const balanceUsdc = Number(balanceWei) / 1e6
 
     return NextResponse.json({

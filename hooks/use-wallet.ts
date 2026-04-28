@@ -354,18 +354,12 @@ export function useWallet() {
           fetch(`/api/arc-balance?address=${address}`),
           fetch(`/api/swap?address=${address}`),
         ])
-        
         const usdcData = await usdcResponse.json()
         const silverData = await silverResponse.json()
-        
-        if (usdcData.success) {
-          usdcBalance = usdcData.balanceUsdc
-        }
-        if (silverData.success) {
-          silverBalance = silverData.silverBalance
-        }
+        if (usdcData.success) usdcBalance = usdcData.balanceUsdc
+        if (silverData.success) silverBalance = silverData.silverBalance
       } catch {
-        // Failed to fetch balance, use 0
+        // Failed to fetch balance
       }
 
       // Update ONLY the Arc part of dualWallet - preserve Solana connection
@@ -654,9 +648,24 @@ export function useWallet() {
           if (accounts?.length > 0) {
             const address = accounts[0]
             const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
-            const onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase()
+            const chainIdInt = parseInt(chainId, 16)
+            const onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
             
-            const { usdcBalance, silverBalance } = await fetchTokenBalances(address, ethereum)
+            // Fetch real balances from APIs
+            let usdcBalance = 0
+            let silverBalance = 0
+            try {
+              const [usdcResponse, silverResponse] = await Promise.all([
+                fetch(`/api/arc-balance?address=${address}`),
+                fetch(`/api/swap?address=${address}`),
+              ])
+              const usdcData = await usdcResponse.json()
+              const silverData = await silverResponse.json()
+              if (usdcData.success) usdcBalance = usdcData.balanceUsdc
+              if (silverData.success) silverBalance = silverData.silverBalance
+            } catch {
+              // Failed to fetch balance
+            }
             
             setDualWallet(prev => ({
               ...prev,
