@@ -20,9 +20,10 @@ export const CONTRACT_ADDRESSES = {
   // Note: This would need to be deployed for production use
   silverSwap: '0x0000000000000000000000000000000000000000',
   
-  // Native USDC on Arc Testnet (Official Circle USDC ERC-20 interface)
-  // This is the real USDC contract on Arc Testnet - 6 decimals
-  usdc: '0x3600000000000000000000000000000000000000',
+  // USDC is the NATIVE currency on Arc (like ETH on Ethereum)
+  // It is NOT an ERC-20 token - use eth_getBalance to fetch balance
+  // This address is only used for display purposes
+  usdc: 'native',
   
   // EURC on Arc Testnet (Official Circle EURC)
   eurc: '0x89B50855Aa3bE2F677cD6303Cec089B5F319D72a',

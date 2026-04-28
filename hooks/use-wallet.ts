@@ -182,31 +182,28 @@ export function useWallet() {
     }
   }, [getEVMProvider])
 
-  // Fetch ERC-20 token balances
+  // Fetch Arc balances - USDC is native currency on Arc (like ETH on Ethereum)
   const fetchTokenBalances = useCallback(async (address: string, provider: EVMProvider) => {
     let usdcBalance = 0
     let silverBalance = 0
 
-    // Only fetch USDC if contract address is valid (not zero address)
-    const isValidUsdcContract = CONTRACT_ADDRESSES.usdc !== '0x0000000000000000000000000000000000000000'
-    const isValidSilverContract = CONTRACT_ADDRESSES.arcSilver !== '0x0000000000000000000000000000000000000000'
-
-    if (isValidUsdcContract) {
-      try {
-        const usdcData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`
-        const usdcResult = await provider.request({
-          method: 'eth_call',
-          params: [{ to: CONTRACT_ADDRESSES.usdc, data: usdcData }, 'latest'],
-        }) as string
-        if (usdcResult && usdcResult !== '0x') {
-          const parsed = parseInt(usdcResult, 16)
-          usdcBalance = isNaN(parsed) ? 0 : parsed / 1e6
-        }
-      } catch {
-        // Contract may not exist or RPC failed - use 0
+    // USDC is the NATIVE currency on Arc - use eth_getBalance (6 decimals)
+    try {
+      const nativeBalance = await provider.request({
+        method: 'eth_getBalance',
+        params: [address, 'latest'],
+      }) as string
+      if (nativeBalance && nativeBalance !== '0x') {
+        const parsed = parseInt(nativeBalance, 16)
+        // USDC has 6 decimals as native currency on Arc
+        usdcBalance = isNaN(parsed) ? 0 : parsed / 1e6
       }
+    } catch {
+      // RPC failed - use 0
     }
 
+    // Fetch ASLV token balance (ERC-20)
+    const isValidSilverContract = CONTRACT_ADDRESSES.arcSilver !== '0x0000000000000000000000000000000000000000'
     if (isValidSilverContract) {
       try {
         const silverData = `0x70a08231000000000000000000000000${address.slice(2).padStart(64, '0')}`

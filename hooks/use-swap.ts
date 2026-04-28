@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import type { SwapTransaction } from '@/lib/types'
-import { CONTRACT_ADDRESSES, ARC_TESTNET } from '@/lib/contracts'
+import { ARC_TESTNET } from '@/lib/contracts'
 
 // EVM Provider type for transactions
 type EVMProvider = {
@@ -18,23 +18,12 @@ const getEVMProvider = (): EVMProvider | null => {
   return null
 }
 
-// USDC has 6 decimals
+// USDC has 6 decimals (native currency on Arc)
 const USDC_DECIMALS = 6
 
-// Encode ERC20 transfer function call
-function encodeTransferData(to: string, amount: bigint): string {
-  // transfer(address,uint256) selector = 0xa9059cbb
-  const selector = '0xa9059cbb'
-  // Pad address to 32 bytes (remove 0x, pad to 64 chars)
-  const paddedAddress = to.toLowerCase().replace('0x', '').padStart(64, '0')
-  // Pad amount to 32 bytes
-  const paddedAmount = amount.toString(16).padStart(64, '0')
-  return selector + paddedAddress + paddedAmount
-}
-
-// Swap contract address (in production, this would be a deployed DEX contract)
-// For demo, we'll do a direct USDC transfer to simulate the swap
-const SWAP_TREASURY = '0x000000000000000000000000000000000000dEaD' // burn address for demo
+// Swap treasury address - receives USDC for silver swaps
+// In production, this would be a proper swap contract
+const SWAP_TREASURY = '0x000000000000000000000000000000000000dEaD'
 
 export function useSwap() {
   const [isLoading, setIsLoading] = useState(false)
@@ -106,30 +95,21 @@ export function useSwap() {
       }
       
       // Convert USDC amount to smallest unit (6 decimals)
+      // USDC is the NATIVE currency on Arc, so we send it like ETH
       const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
+      const valueHex = '0x' + usdcAmountWei.toString(16)
       
-      // Encode the transfer call data
-      const data = encodeTransferData(SWAP_TREASURY, usdcAmountWei)
-      
-      // Send actual USDC transfer transaction
-      // This will prompt MetaMask for approval
-      console.log('[v0] Sending USDC transfer on Arc Testnet:', {
-        from: ethereum.selectedAddress,
-        to: CONTRACT_ADDRESSES.usdc,
-        amount: usdcAmount,
-      })
-      
+      // Send native USDC transfer (like ETH on Ethereum)
+      // On Arc, USDC is the native gas token
       const txHash = await ethereum.request({
         method: 'eth_sendTransaction',
         params: [{
           from: ethereum.selectedAddress,
-          to: CONTRACT_ADDRESSES.usdc, // USDC contract on Arc
-          data: data,
-          // Gas will be estimated automatically, paid in USDC on Arc
+          to: SWAP_TREASURY,
+          value: valueHex,
+          // Gas is paid in native USDC on Arc
         }],
       }) as string
-      
-      console.log('[v0] Transaction sent:', txHash)
       
       setAwaitingApproval(false)
       setIsLoading(true)
