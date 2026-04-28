@@ -153,6 +153,8 @@ export default function ArcSilverApp() {
                   onConnectSolana={wallet.connectSolana}
                   onConnectArc={wallet.connectArc}
                   isConnecting={wallet.isConnecting}
+                  onConfirmApproval={bridge.confirmApproval}
+                  onRejectApproval={bridge.rejectApproval}
                 />
               </div>
 
@@ -168,6 +170,8 @@ export default function ArcSilverApp() {
                   onExecuteSwap={swap.executeSwap}
                   onClearSwap={swap.clearCurrentSwap}
                   onUpdateBalance={wallet.updateBalance}
+                  onConfirmApproval={swap.confirmApproval}
+                  onRejectApproval={swap.rejectApproval}
                 />
               </div>
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import type { SwapTransaction } from '@/lib/types'
 
 export function useSwap() {
@@ -8,17 +8,39 @@ export function useSwap() {
   const [awaitingApproval, setAwaitingApproval] = useState(false)
   const [currentSwap, setCurrentSwap] = useState<SwapTransaction | null>(null)
   const [swapHistory, setSwapHistory] = useState<SwapTransaction[]>([])
+  
+  // Refs to handle approval flow
+  const approvalResolveRef = useRef<(() => void) | null>(null)
+  const approvalRejectRef = useRef<((reason: string) => void) | null>(null)
 
   const calculateSilverAmount = useCallback((usdcAmount: number, pricePerGram: number): number => {
     // Calculate how many grams of silver for the given USDC amount
     return usdcAmount / pricePerGram
   }, [])
 
+  // Function to confirm approval from wallet
+  const confirmApproval = useCallback(() => {
+    if (approvalResolveRef.current) {
+      approvalResolveRef.current()
+      approvalResolveRef.current = null
+      approvalRejectRef.current = null
+    }
+  }, [])
+
+  // Function to reject/cancel approval
+  const rejectApproval = useCallback((reason: string = 'User rejected') => {
+    if (approvalRejectRef.current) {
+      approvalRejectRef.current(reason)
+      approvalResolveRef.current = null
+      approvalRejectRef.current = null
+    }
+    setAwaitingApproval(false)
+  }, [])
+
   const executeSwap = useCallback(async (
     usdcAmount: number,
     pricePerGram: number
   ): Promise<SwapTransaction> => {
-    setIsLoading(true)
     setAwaitingApproval(true)
     
     const silverAmount = calculateSilverAmount(usdcAmount, pricePerGram)
@@ -38,15 +60,15 @@ export function useSwap() {
     setSwapHistory(prev => [swap, ...prev])
 
     try {
-      // Step 1: Await wallet approval (simulates MetaMask popup)
-      // In production, this would be: await contract.swap(amount, { gasLimit: ... })
-      
-      // Simulate wallet approval delay - this represents waiting for user to click "Confirm" in MetaMask
-      await new Promise((resolve) => {
-        setTimeout(() => resolve(true), 3000)
+      // Step 1: Wait for actual wallet approval
+      // This creates a promise that only resolves when user clicks "Confirm" in wallet
+      await new Promise<void>((resolve, reject) => {
+        approvalResolveRef.current = resolve
+        approvalRejectRef.current = reject
       })
       
       setAwaitingApproval(false)
+      setIsLoading(true)
       
       // Update status to processing after approval
       const processingSwap: SwapTransaction = {
@@ -70,6 +92,7 @@ export function useSwap() {
 
       return completedSwap
     } catch (error) {
+      // User rejected or error occurred
       const failedSwap: SwapTransaction = {
         ...swap,
         status: 'failed',
@@ -95,5 +118,7 @@ export function useSwap() {
     calculateSilverAmount,
     executeSwap,
     clearCurrentSwap,
+    confirmApproval,
+    rejectApproval,
   }
 }

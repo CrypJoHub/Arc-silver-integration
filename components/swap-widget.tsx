@@ -23,6 +23,8 @@ interface SwapWidgetProps {
   onExecuteSwap: (usdcAmount: number, pricePerGram: number) => Promise<SwapTransaction>
   onClearSwap: () => void
   onUpdateBalance: (usdc?: number, silver?: number) => void
+  onConfirmApproval?: () => void
+  onRejectApproval?: (reason: string) => void
 }
 
 export function SwapWidget({
@@ -35,6 +37,8 @@ export function SwapWidget({
   onExecuteSwap,
   onClearSwap,
   onUpdateBalance,
+  onConfirmApproval,
+  onRejectApproval,
 }: SwapWidgetProps) {
   const [usdcAmount, setUsdcAmount] = useState('')
   const [silverAmount, setSilverAmount] = useState('')
@@ -145,19 +149,48 @@ export function SwapWidget({
       <CardContent className="p-6 space-y-6">
         {/* Awaiting Wallet Approval */}
         {awaitingApproval && (
-          <div className="rounded-lg border border-accent/30 bg-accent/5 p-4 space-y-3">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-4 space-y-4">
             <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 text-accent animate-spin" />
-              <div>
-                <p className="font-medium text-accent">Awaiting Wallet Approval</p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Please confirm the transaction in your wallet...
+              <Loader2 className="h-5 w-5 text-amber-600 animate-spin" />
+              <div className="flex-1">
+                <p className="font-medium text-amber-800">Approve Transaction in Wallet</p>
+                <p className="text-sm text-amber-700 mt-1">
+                  Review and confirm the swap details
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-              <span>Waiting for signature</span>
+            
+            {/* Transaction Summary */}
+            <div className="rounded-lg border border-amber-200 bg-white p-3 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">You Pay</span>
+                <span className="font-mono font-medium">${usdcAmount} USDC</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">You Receive</span>
+                <span className="font-mono font-medium text-green-600">{silverAmount}g ASLV</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Price</span>
+                <span className="font-mono">${pricePerGram.toFixed(4)}/g</span>
+              </div>
+            </div>
+            
+            {/* Approval Buttons */}
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-100"
+                onClick={() => onRejectApproval?.('User cancelled')}
+              >
+                Reject
+              </Button>
+              <Button
+                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white"
+                onClick={() => onConfirmApproval?.()}
+              >
+                Confirm in Wallet
+              </Button>
             </div>
           </div>
         )}
