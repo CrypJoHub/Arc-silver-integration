@@ -23,6 +23,7 @@ interface SwapWidgetProps {
   onExecuteSwap: (usdcAmount: number, pricePerGram: number) => Promise<SwapTransaction>
   onClearSwap: () => void
   onUpdateBalance: (usdc?: number, silver?: number) => void
+  onRefreshBalances?: () => Promise<void>
 }
 
 export function SwapWidget({
@@ -35,6 +36,7 @@ export function SwapWidget({
   onExecuteSwap,
   onClearSwap,
   onUpdateBalance,
+  onRefreshBalances,
 }: SwapWidgetProps) {
   const [usdcAmount, setUsdcAmount] = useState('')
   const [silverAmount, setSilverAmount] = useState('')
@@ -66,18 +68,25 @@ export function SwapWidget({
   useEffect(() => {
     if (currentSwap?.status === 'completed' && !showSuccess) {
       setShowSuccess(true)
-      // Update balances
-      if (direction === 'buy') {
-        onUpdateBalance(
-          wallet.balance.usdc - currentSwap.usdcAmount,
-          wallet.balance.silver + currentSwap.silverAmount
-        )
+      
+      // Refresh balances from chain (this is the real balance)
+      if (onRefreshBalances) {
+        onRefreshBalances()
       } else {
-        onUpdateBalance(
-          wallet.balance.usdc + currentSwap.usdcAmount,
-          wallet.balance.silver - currentSwap.silverAmount
-        )
+        // Fallback to calculated update if refreshBalances not available
+        if (direction === 'buy') {
+          onUpdateBalance(
+            wallet.balance.usdc - currentSwap.usdcAmount,
+            wallet.balance.silver + currentSwap.silverAmount
+          )
+        } else {
+          onUpdateBalance(
+            wallet.balance.usdc + currentSwap.usdcAmount,
+            wallet.balance.silver - currentSwap.silverAmount
+          )
+        }
       }
+      
       // Clear after 3 seconds
       setTimeout(() => {
         setShowSuccess(false)
@@ -86,7 +95,7 @@ export function SwapWidget({
         setSilverAmount('')
       }, 3000)
     }
-  }, [currentSwap, showSuccess, direction, wallet.balance, onUpdateBalance, onClearSwap])
+  }, [currentSwap, showSuccess, direction, wallet.balance, onUpdateBalance, onClearSwap, onRefreshBalances])
 
   const handleSwap = async () => {
     if (!wallet.connected || wallet.chain !== 'arc') return

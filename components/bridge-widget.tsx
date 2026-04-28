@@ -30,6 +30,7 @@ interface BridgeWidgetProps {
   onConnectSolana?: () => void
   onConnectArc?: () => void
   isConnecting?: boolean
+  onRefreshBalances?: () => Promise<void>
 }
 
 export function BridgeWidget({
@@ -44,6 +45,7 @@ export function BridgeWidget({
   onConnectSolana,
   onConnectArc,
   isConnecting = false,
+  onRefreshBalances,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
@@ -92,8 +94,21 @@ export function BridgeWidget({
     const sourceAddress = dualWallet.solana.address!
     const targetAddress = destinationAddress || dualWallet.arc.address!
     
-    // The pendingApproval state is managed by the useBridge hook
-    await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
+    try {
+      // The pendingApproval state is managed by the useBridge hook
+      await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
+      
+      // Refresh balances after successful bridge
+      if (onRefreshBalances) {
+        await onRefreshBalances()
+      }
+      
+      // Clear the amount input after successful bridge
+      setAmount('')
+      setQuote(null)
+    } catch (error) {
+      console.error('Bridge failed:', error)
+    }
   }
 
   const setMaxAmount = () => {

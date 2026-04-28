@@ -153,6 +153,7 @@ export default function ArcSilverApp() {
                   onConnectSolana={wallet.connectSolana}
                   onConnectArc={wallet.connectArc}
                   isConnecting={wallet.isConnecting}
+                  onRefreshBalances={wallet.refreshBalances}
                 />
               </div>
 
@@ -168,6 +169,7 @@ export default function ArcSilverApp() {
                   onExecuteSwap={swap.executeSwap}
                   onClearSwap={swap.clearCurrentSwap}
                   onUpdateBalance={wallet.updateBalance}
+                  onRefreshBalances={wallet.refreshBalances}
                 />
               </div>
 
