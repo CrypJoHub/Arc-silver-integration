@@ -31,6 +31,7 @@ interface BridgeWidgetProps {
   onConnectArc?: () => void
   isConnecting?: boolean
   onRefreshBalances?: () => Promise<void>
+  onAddBridgedUsdc?: (amount: number) => void
 }
 
 export function BridgeWidget({
@@ -46,6 +47,7 @@ export function BridgeWidget({
   onConnectArc,
   isConnecting = false,
   onRefreshBalances,
+  onAddBridgedUsdc,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
@@ -93,12 +95,18 @@ export function BridgeWidget({
 
     const sourceAddress = dualWallet.solana.address!
     const targetAddress = destinationAddress || dualWallet.arc.address!
+    const bridgedUsdcAmount = quote.outputAmount
     
     try {
       // The pendingApproval state is managed by the useBridge hook
       await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
       
-      // Refresh balances after successful bridge
+      // Add bridged USDC to Arc balance (simulated mint on Arc)
+      if (onAddBridgedUsdc) {
+        onAddBridgedUsdc(bridgedUsdcAmount)
+      }
+      
+      // Refresh Solana balance after SOL was sent
       if (onRefreshBalances) {
         await onRefreshBalances()
       }

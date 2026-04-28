@@ -154,6 +154,7 @@ export default function ArcSilverApp() {
                   onConnectArc={wallet.connectArc}
                   isConnecting={wallet.isConnecting}
                   onRefreshBalances={wallet.refreshBalances}
+                  onAddBridgedUsdc={wallet.addBridgedUsdc}
                 />
               </div>
 

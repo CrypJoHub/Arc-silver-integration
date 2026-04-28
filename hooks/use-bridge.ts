@@ -146,14 +146,11 @@ export function useBridge() {
       setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? txWithHash : t))
       
       // Wait for confirmation on Solana
-      console.log('[v0] Waiting for Solana transaction confirmation:', signature)
       await connection.confirmTransaction({
         signature,
         blockhash,
         lastValidBlockHeight,
       }, 'confirmed')
-      
-      console.log('[v0] Solana transaction confirmed!')
       
       // Step 2: Attestation (in production, this would wait for Circle attestation)
       const attestedTx: BridgeTransaction = {
@@ -177,7 +174,6 @@ export function useBridge() {
       return completedTx
       
     } catch (error) {
-      console.error('[v0] Bridge transaction failed:', error)
       const failedTx: BridgeTransaction = {
         ...bridgeTx,
         status: 'failed',
