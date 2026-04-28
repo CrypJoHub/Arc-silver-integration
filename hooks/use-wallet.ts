@@ -346,15 +346,23 @@ export function useWallet() {
       
       setIsCorrectNetwork(onCorrectNetwork)
 
-      // Fetch real token balances
-      // Fetch balance from Arc RPC via API for accurate balance
+      // Fetch real balances from APIs
       let usdcBalance = 0
       let silverBalance = 0
       try {
-        const balanceResponse = await fetch(`/api/arc-balance?address=${address}`)
-        const balanceData = await balanceResponse.json()
-        if (balanceData.success) {
-          usdcBalance = balanceData.balanceUsdc
+        const [usdcResponse, silverResponse] = await Promise.all([
+          fetch(`/api/arc-balance?address=${address}`),
+          fetch(`/api/swap?address=${address}`),
+        ])
+        
+        const usdcData = await usdcResponse.json()
+        const silverData = await silverResponse.json()
+        
+        if (usdcData.success) {
+          usdcBalance = usdcData.balanceUsdc
+        }
+        if (silverData.success) {
+          silverBalance = silverData.silverBalance
         }
       } catch {
         // Failed to fetch balance, use 0
@@ -541,21 +549,27 @@ export function useWallet() {
   const refreshBalances = useCallback(async () => {
     const phantom = getPhantomProvider()
 
-    // Refresh Arc balances - use API for accurate balance from Arc RPC
+    // Refresh Arc balances - use APIs for accurate balance from Arc RPC
     if (dualWallet.arc.connected && dualWallet.arc.address) {
       try {
-        const response = await fetch(`/api/arc-balance?address=${dualWallet.arc.address}`)
-        const data = await response.json()
-        if (data.success) {
-          const usdcBalance = data.balanceUsdc
-          const silverBalance = 0 // ASLV token balance - would need separate fetch
-          setDualWallet(prev => ({
-            ...prev,
-            arc: { ...prev.arc, balance: { usdc: usdcBalance, silver: silverBalance } }
-          }))
-          if (wallet.chain === 'arc') {
-            setWallet(prev => ({ ...prev, balance: { usdc: usdcBalance, silver: silverBalance } }))
-          }
+        // Fetch USDC (native) balance from Arc RPC
+        const [usdcResponse, silverResponse] = await Promise.all([
+          fetch(`/api/arc-balance?address=${dualWallet.arc.address}`),
+          fetch(`/api/swap?address=${dualWallet.arc.address}`),
+        ])
+        
+        const usdcData = await usdcResponse.json()
+        const silverData = await silverResponse.json()
+        
+        const usdcBalance = usdcData.success ? usdcData.balanceUsdc : 0
+        const silverBalance = silverData.success ? silverData.silverBalance : 0
+        
+        setDualWallet(prev => ({
+          ...prev,
+          arc: { ...prev.arc, balance: { usdc: usdcBalance, silver: silverBalance } }
+        }))
+        if (wallet.chain === 'arc') {
+          setWallet(prev => ({ ...prev, balance: { usdc: usdcBalance, silver: silverBalance } }))
         }
       } catch {
         // Failed to fetch Arc balance

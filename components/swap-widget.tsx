@@ -105,6 +105,10 @@ export function SwapWidget({
 
     try {
       await onExecuteSwap(numUsdc, pricePerGram)
+      // Refresh balances after successful swap to get updated USDC and silver
+      if (onRefreshBalances) {
+        await onRefreshBalances()
+      }
     } catch {
       // Swap failed - error handled in hook
     }

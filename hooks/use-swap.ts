@@ -138,6 +138,25 @@ export function useSwap() {
         attempts++
       }
       
+      // Call swap API to credit silver balance
+      const swapResponse = await fetch('/api/swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          txHash,
+          walletAddress: ethereum.selectedAddress,
+          usdcAmount,
+          silverAmount,
+          pricePerGram,
+        }),
+      })
+      
+      const swapResult = await swapResponse.json()
+      
+      if (!swapResult.success) {
+        throw new Error(swapResult.error || 'Failed to credit silver')
+      }
+      
       const completedSwap: SwapTransaction = {
         ...swap,
         status: 'completed',
@@ -149,14 +168,14 @@ export function useSwap() {
       setSwapHistory(prev => prev.map(s => s.id === swap.id ? completedSwap : s))
 
       return completedSwap
-    } catch {
+    } catch (err) {
       const failedSwap: SwapTransaction = {
         ...swap,
         status: 'failed',
       }
       setCurrentSwap(failedSwap)
       setSwapHistory(prev => prev.map(s => s.id === swap.id ? failedSwap : s))
-      throw error
+      throw err
     } finally {
       setIsLoading(false)
       setAwaitingApproval(false)
