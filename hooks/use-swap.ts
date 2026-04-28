@@ -1,48 +1,37 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback } from 'react'
 import type { SwapTransaction } from '@/lib/types'
+
+// EVM Provider type for signing
+type EVMProvider = {
+  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
+  selectedAddress: string | null
+}
+
+// Get MetaMask provider
+const getEVMProvider = (): EVMProvider | null => {
+  if (typeof window !== 'undefined') {
+    return (window as unknown as { ethereum?: EVMProvider }).ethereum || null
+  }
+  return null
+}
 
 export function useSwap() {
   const [isLoading, setIsLoading] = useState(false)
   const [awaitingApproval, setAwaitingApproval] = useState(false)
   const [currentSwap, setCurrentSwap] = useState<SwapTransaction | null>(null)
   const [swapHistory, setSwapHistory] = useState<SwapTransaction[]>([])
-  
-  // Refs to handle approval flow
-  const approvalResolveRef = useRef<(() => void) | null>(null)
-  const approvalRejectRef = useRef<((reason: string) => void) | null>(null)
 
   const calculateSilverAmount = useCallback((usdcAmount: number, pricePerGram: number): number => {
     // Calculate how many grams of silver for the given USDC amount
     return usdcAmount / pricePerGram
   }, [])
 
-  // Function to confirm approval from wallet
-  const confirmApproval = useCallback(() => {
-    if (approvalResolveRef.current) {
-      approvalResolveRef.current()
-      approvalResolveRef.current = null
-      approvalRejectRef.current = null
-    }
-  }, [])
-
-  // Function to reject/cancel approval
-  const rejectApproval = useCallback((reason: string = 'User rejected') => {
-    if (approvalRejectRef.current) {
-      approvalRejectRef.current(reason)
-      approvalResolveRef.current = null
-      approvalRejectRef.current = null
-    }
-    setAwaitingApproval(false)
-  }, [])
-
   const executeSwap = useCallback(async (
     usdcAmount: number,
     pricePerGram: number
   ): Promise<SwapTransaction> => {
-    setAwaitingApproval(true)
-    
     const silverAmount = calculateSilverAmount(usdcAmount, pricePerGram)
     
     const swap: SwapTransaction = {
@@ -58,13 +47,28 @@ export function useSwap() {
 
     setCurrentSwap(swap)
     setSwapHistory(prev => [swap, ...prev])
+    
+    // Request wallet signature from MetaMask
+    setAwaitingApproval(true)
 
     try {
-      // Step 1: Wait for actual wallet approval
-      // This creates a promise that only resolves when user clicks "Confirm" in wallet
-      await new Promise<void>((resolve, reject) => {
-        approvalResolveRef.current = resolve
-        approvalRejectRef.current = reject
+      const ethereum = getEVMProvider()
+      if (!ethereum || !ethereum.selectedAddress) {
+        throw new Error('MetaMask wallet not connected')
+      }
+      
+      // Create a message for the user to sign (in production, this would be a contract call)
+      const message = 
+        `Arc Silver Swap\n\n` +
+        `Swap ${usdcAmount} USDC for ${silverAmount.toFixed(4)}g ASLV\n` +
+        `Price: $${pricePerGram.toFixed(4)}/gram\n` +
+        `Timestamp: ${new Date().toISOString()}\n` +
+        `Transaction ID: ${swap.id}`
+      
+      // This triggers the MetaMask wallet popup for user approval
+      await ethereum.request({
+        method: 'personal_sign',
+        params: [message, ethereum.selectedAddress],
       })
       
       setAwaitingApproval(false)
@@ -118,7 +122,5 @@ export function useSwap() {
     calculateSilverAmount,
     executeSwap,
     clearCurrentSwap,
-    confirmApproval,
-    rejectApproval,
   }
 }

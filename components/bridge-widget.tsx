@@ -30,8 +30,6 @@ interface BridgeWidgetProps {
   onConnectSolana?: () => void
   onConnectArc?: () => void
   isConnecting?: boolean
-  onConfirmApproval?: () => void
-  onRejectApproval?: (reason: string) => void
 }
 
 export function BridgeWidget({
@@ -46,8 +44,6 @@ export function BridgeWidget({
   onConnectSolana,
   onConnectArc,
   isConnecting = false,
-  onConfirmApproval,
-  onRejectApproval,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
@@ -267,24 +263,24 @@ export function BridgeWidget({
 
         {/* Awaiting Wallet Approval */}
         {awaitingApproval && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-4 space-y-4">
+          <div className="rounded-lg border border-purple-500/30 bg-purple-50 p-4 space-y-4">
             <div className="flex items-center gap-3">
               <div className="relative">
-                <Loader2 className="h-6 w-6 text-amber-600 animate-spin" />
+                <Loader2 className="h-6 w-6 text-purple-600 animate-spin" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <Wallet className="h-3 w-3 text-amber-600" />
+                  <Wallet className="h-3 w-3 text-purple-600" />
                 </div>
               </div>
               <div className="flex-1">
-                <p className="font-mono text-sm font-medium text-amber-800">Approve Transaction in Wallet</p>
-                <p className="font-mono text-[10px] uppercase tracking-wider text-amber-700">
-                  Review and confirm the transaction details
+                <p className="font-mono text-sm font-medium text-purple-800">Confirm in Phantom Wallet</p>
+                <p className="font-mono text-[10px] uppercase tracking-wider text-purple-700">
+                  A signature request has been sent to your wallet
                 </p>
               </div>
             </div>
             
             {/* Transaction Summary */}
-            <div className="rounded-lg border border-amber-200 bg-white p-3 space-y-2">
+            <div className="rounded-lg border border-purple-200 bg-white p-3 space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Amount</span>
                 <span className="font-mono font-medium">{amount} SOL</span>
@@ -299,22 +295,9 @@ export function BridgeWidget({
               </div>
             </div>
             
-            {/* Approval Buttons */}
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                className="flex-1 border-gray-300 text-gray-700 hover:bg-gray-100"
-                onClick={() => onRejectApproval?.('User cancelled')}
-              >
-                Reject
-              </Button>
-              <Button
-                className="flex-1 bg-amber-600 hover:bg-amber-700 text-white"
-                onClick={() => onConfirmApproval?.()}
-              >
-                Confirm in Wallet
-              </Button>
-            </div>
+            <p className="text-center font-mono text-xs text-purple-600">
+              Please check your Phantom wallet extension and approve the transaction
+            </p>
           </div>
         )}
 

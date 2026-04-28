@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback } from 'react'
 import type { BridgeTransaction, BridgeQuote } from '@/lib/types'
 
 // Circle CCTP Domain IDs
@@ -9,16 +9,31 @@ const CCTP_DOMAINS = {
   arc: 6, // Hypothetical domain ID for Arc
 }
 
-// Bridge state with real wallet approval flow
+// Phantom provider type for signing
+type PhantomProvider = {
+  signMessage: (message: Uint8Array, encoding: string) => Promise<{ signature: Uint8Array }>
+  signTransaction: (transaction: unknown) => Promise<unknown>
+  isConnected: boolean
+  publicKey?: { toString: () => string }
+}
+
+// Get Phantom provider
+const getPhantomProvider = (): PhantomProvider | null => {
+  if (typeof window !== 'undefined') {
+    const provider = (window as unknown as { solana?: { isPhantom?: boolean } }).solana
+    if (provider?.isPhantom) {
+      return provider as unknown as PhantomProvider
+    }
+  }
+  return null
+}
+
+// Bridge state with real wallet signing
 export function useBridge() {
   const [isLoading, setIsLoading] = useState(false)
   const [currentTransaction, setCurrentTransaction] = useState<BridgeTransaction | null>(null)
   const [transactions, setTransactions] = useState<BridgeTransaction[]>([])
   const [pendingApproval, setPendingApproval] = useState(false)
-  
-  // Refs to handle approval flow
-  const approvalResolveRef = useRef<(() => void) | null>(null)
-  const approvalRejectRef = useRef<((reason: string) => void) | null>(null)
 
   const getQuote = useCallback(async (amount: number): Promise<BridgeQuote> => {
     // In production, this would call a price oracle for SOL/USDC rate
@@ -39,33 +54,11 @@ export function useBridge() {
     }
   }, [])
 
-  // Function to confirm approval from wallet
-  const confirmApproval = useCallback(() => {
-    if (approvalResolveRef.current) {
-      approvalResolveRef.current()
-      approvalResolveRef.current = null
-      approvalRejectRef.current = null
-    }
-  }, [])
-
-  // Function to reject/cancel approval
-  const rejectApproval = useCallback((reason: string = 'User rejected') => {
-    if (approvalRejectRef.current) {
-      approvalRejectRef.current(reason)
-      approvalResolveRef.current = null
-      approvalRejectRef.current = null
-    }
-    setPendingApproval(false)
-  }, [])
-
   const initiateBridge = useCallback(async (
     amount: number,
     sourceAddress: string,
     destinationAddress: string
   ): Promise<BridgeTransaction> => {
-    // Set pending approval - waiting for wallet signature
-    setPendingApproval(true)
-    
     const transaction: BridgeTransaction = {
       id: `bridge_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       status: 'pending',
@@ -84,15 +77,29 @@ export function useBridge() {
     setCurrentTransaction(transaction)
     setTransactions(prev => [transaction, ...prev])
 
-    // Wait for actual wallet approval - this creates a promise that only resolves
-    // when the user clicks "Confirm" in the wallet approval UI
+    // Request wallet signature from Phantom
+    setPendingApproval(true)
+    
     try {
-      await new Promise<void>((resolve, reject) => {
-        approvalResolveRef.current = resolve
-        approvalRejectRef.current = reject
-      })
+      const phantom = getPhantomProvider()
+      if (!phantom) {
+        throw new Error('Phantom wallet not found')
+      }
+      
+      // Create a message for the user to sign (in production, this would be a real transaction)
+      const message = new TextEncoder().encode(
+        `Arc Bridge Transaction\n\n` +
+        `Bridge ${amount} SOL from Solana Devnet to Arc USDC\n` +
+        `Destination: ${destinationAddress}\n` +
+        `Timestamp: ${new Date().toISOString()}\n` +
+        `Transaction ID: ${transaction.id}`
+      )
+      
+      // This triggers the Phantom wallet popup for user approval
+      await phantom.signMessage(message, 'utf8')
+      
     } catch (error) {
-      // User rejected the transaction
+      // User rejected or wallet error
       const rejectedTx: BridgeTransaction = {
         ...transaction,
         status: 'failed',
@@ -100,7 +107,7 @@ export function useBridge() {
       setCurrentTransaction(rejectedTx)
       setTransactions(prev => prev.map(t => t.id === transaction.id ? rejectedTx : t))
       setPendingApproval(false)
-      throw new Error(error as string)
+      throw new Error(error instanceof Error ? error.message : 'Transaction rejected')
     }
     
     setPendingApproval(false)
@@ -164,8 +171,6 @@ export function useBridge() {
     getQuote,
     initiateBridge,
     clearCurrentTransaction,
-    confirmApproval,
-    rejectApproval,
     CCTP_DOMAINS,
   }
 }
