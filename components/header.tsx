@@ -223,24 +223,6 @@ export function Header({
                       )}
                     </button>
                   </div>
-                  {!dualWallet.solana.connected && wallet.chain === 'arc' && (
-                    <button
-                      type="button"
-                      onClick={onConnectSolana}
-                      className="mt-2 w-full text-xs text-primary hover:underline"
-                    >
-                      + Connect Phantom
-                    </button>
-                  )}
-                  {!dualWallet.arc.connected && wallet.chain === 'solana' && (
-                    <button
-                      type="button"
-                      onClick={onConnectArc}
-                      className="mt-2 w-full text-xs text-primary hover:underline"
-                    >
-                      + Connect MetaMask
-                    </button>
-                  )}
                 </div>
                 <DropdownMenuSeparator />
                 
