@@ -13,19 +13,10 @@ import {
   Zap,
   ArrowRight,
   AlertCircle,
-  ChevronDown,
   Wallet
 } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 import type { WalletState, BridgeTransaction, BridgeQuote } from '@/lib/types'
 import type { DualWalletState } from '@/hooks/use-wallet'
-
-type BridgeToken = 'USDC' | 'SOL'
 
 interface BridgeWidgetProps {
   wallet: WalletState
@@ -52,15 +43,12 @@ export function BridgeWidget({
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
   const [isQuoting, setIsQuoting] = useState(false)
   const [destinationAddress, setDestinationAddress] = useState('')
-  const [selectedToken, setSelectedToken] = useState<BridgeToken>('USDC')
   
   // Use the pendingApproval prop from the hook instead of local state
   const awaitingApproval = pendingApproval
   
-  // Get the current balance based on selected token
-  const currentBalance = selectedToken === 'USDC' 
-    ? dualWallet.solana.balance.usdc 
-    : dualWallet.solana.balance.sol
+  // SOL balance for bridging
+  const solBalance = dualWallet.solana.balance.sol
 
   // Check if both wallets are connected
   const solanaConnected = dualWallet.solana.connected
@@ -103,11 +91,9 @@ export function BridgeWidget({
   }
 
   const setMaxAmount = () => {
-    // Leave a small amount for fees if bridging SOL
-    const maxBal = selectedToken === 'SOL' 
-      ? Math.max(0, currentBalance - 0.01) 
-      : currentBalance
-    setAmount(maxBal.toFixed(selectedToken === 'SOL' ? 4 : 2))
+    // Leave a small amount for transaction fees
+    const maxBal = Math.max(0, solBalance - 0.01)
+    setAmount(maxBal.toFixed(4))
   }
 
   const getStatusColor = (status: BridgeTransaction['status']) => {
@@ -146,7 +132,7 @@ export function BridgeWidget({
               <span className="font-mono text-lg font-semibold">Bridge from Solana</span>
             </CardTitle>
             <CardDescription className="mt-1 font-mono text-[10px] uppercase tracking-widest">
-              Transfer SOL or USDC via Circle CCTP
+              Bridge Devnet SOL to Arc USDC
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-muted/50 px-3 py-1.5">
@@ -330,7 +316,7 @@ export function BridgeWidget({
         {/* Bridge Form */}
         {(!currentTransaction || currentTransaction.status === 'completed' || currentTransaction.status === 'failed') && !awaitingApproval && (
           <>
-            {/* From Section */}
+            {/* From Section - SOL on Solana Devnet */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">From</span>
@@ -343,10 +329,10 @@ export function BridgeWidget({
               <div className="relative">
                 <Input
                   type="number"
-                  placeholder="0.00"
+                  placeholder="0.0000"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="h-14 border-border/30 bg-muted/30 pr-32 font-mono text-xl font-medium tabular-nums"
+                  className="h-14 border-border/30 bg-muted/30 pr-24 font-mono text-xl font-medium tabular-nums"
                   disabled={!bothWalletsConnected}
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -359,36 +345,16 @@ export function BridgeWidget({
                   >
                     MAX
                   </Button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="outline" size="sm" className="h-7 px-2 gap-1 font-mono text-xs font-medium">
-                        {selectedToken}
-                        <ChevronDown className="h-3 w-3" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setSelectedToken('USDC')} className="font-mono text-xs">
-                        <div className="flex items-center gap-2">
-                          <div className="h-4 w-4 rounded-full bg-[#2775CA]" />
-                          USDC
-                        </div>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setSelectedToken('SOL')} className="font-mono text-xs">
-                        <div className="flex items-center gap-2">
-                          <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
-                          SOL
-                        </div>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-gradient-to-br from-[#9945FF]/10 to-[#14F195]/10 border border-[#9945FF]/20">
+                    <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
+                    <span className="font-mono text-xs font-medium">SOL</span>
+                  </div>
                 </div>
               </div>
               
               {solanaConnected && (
                 <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                  Balance: {selectedToken === 'SOL' 
-                    ? `${currentBalance.toFixed(4)} SOL` 
-                    : `$${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDC`}
+                  Balance: {solBalance.toFixed(4)} SOL
                 </p>
               )}
             </div>
@@ -400,13 +366,13 @@ export function BridgeWidget({
               </div>
             </div>
 
-            {/* To Section */}
+            {/* To Section - USDC on Arc */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">To</span>
                 <div className="flex items-center gap-2">
-                  <div className="h-4 w-4 rounded-full bg-accent" />
-                  <span className="font-mono text-xs font-medium">Arc</span>
+                  <div className="h-4 w-4 rounded-full bg-gray-900" />
+                  <span className="font-mono text-xs font-medium">Arc Testnet</span>
                 </div>
               </div>
               
@@ -416,14 +382,15 @@ export function BridgeWidget({
                     {isQuoting ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : quote ? (
-                      selectedToken === 'SOL' 
-                        ? `${quote.outputAmount.toFixed(4)}` 
-                        : `${quote.outputAmount.toFixed(2)}`
+                      `$${quote.outputAmount.toFixed(2)}`
                     ) : (
-                      '0.00'
+                      '$0.00'
                     )}
                   </span>
-                  <span className="font-mono text-xs font-medium">{selectedToken}</span>
+                  <div className="flex items-center gap-1.5 px-2 py-1 rounded bg-[#2775CA]/10 border border-[#2775CA]/20">
+                    <div className="h-4 w-4 rounded-full bg-[#2775CA]" />
+                    <span className="font-mono text-xs font-medium">USDC</span>
+                  </div>
                 </div>
               </div>
 
@@ -458,7 +425,7 @@ export function BridgeWidget({
             {/* Bridge Button */}
             <Button
               className="w-full h-12 font-mono text-sm font-medium uppercase tracking-wide"
-              disabled={!bothWalletsConnected || !quote || isLoading || parseFloat(amount) > currentBalance}
+              disabled={!bothWalletsConnected || !quote || isLoading || parseFloat(amount) > solBalance}
               onClick={handleBridge}
             >
               {isLoading ? (
@@ -474,10 +441,10 @@ export function BridgeWidget({
                 'Connect Arc Wallet'
               ) : !amount || parseFloat(amount) <= 0 ? (
                 'Enter Amount'
-              ) : parseFloat(amount) > currentBalance ? (
-                'Insufficient Balance'
+              ) : parseFloat(amount) > solBalance ? (
+                'Insufficient SOL Balance'
               ) : (
-                `Bridge ${selectedToken} to Arc`
+                'Bridge SOL to USDC'
               )}
             </Button>
 

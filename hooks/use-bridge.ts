@@ -17,17 +17,21 @@ export function useBridge() {
   const [pendingApproval, setPendingApproval] = useState(false)
 
   const getQuote = useCallback(async (amount: number): Promise<BridgeQuote> => {
-    // In production, this would call the Circle Bridge API
-    // Simulating network delay for realism
+    // In production, this would call a price oracle for SOL/USDC rate
+    // Using a simulated SOL price for devnet demo
     await new Promise(resolve => setTimeout(resolve, 300))
     
-    const fee = amount * 0.001 // 0.1% bridge fee
+    // Simulated SOL price in USDC (devnet - this would be fetched from oracle in production)
+    const solPriceUsd = 150.00 // Example: 1 SOL = $150 USDC
+    const usdcAmount = amount * solPriceUsd
+    const fee = usdcAmount * 0.001 // 0.1% bridge fee
+    
     return {
       inputAmount: amount,
-      outputAmount: amount - fee,
+      outputAmount: usdcAmount - fee,
       fee,
-      estimatedTime: 60, // ~1 minute for CCTP
-      route: ['Solana USDC', 'Circle CCTP', 'Arc USDC']
+      estimatedTime: 60, // ~1 minute for bridge
+      route: ['Solana Devnet SOL', 'Swap', 'Circle CCTP', 'Arc USDC']
     }
   }, [])
 
