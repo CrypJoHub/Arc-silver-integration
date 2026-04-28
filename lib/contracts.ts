@@ -119,7 +119,16 @@ export const ARC_TESTNET = {
   chainIdHex: '0x4CE0D2',
   name: 'Arc Testnet',
   rpcUrl: 'https://rpc.testnet.arc.network',
-  wsUrl: 'wss://ws.testnet.arc.network',
+  rpcUrlAlternatives: [
+    'https://rpc.blockdaemon.testnet.arc.network',
+    'https://rpc.drpc.testnet.arc.network',
+    'https://rpc.quicknode.testnet.arc.network',
+  ],
+  wsUrl: 'wss://rpc.testnet.arc.network',
+  wsUrlAlternatives: [
+    'wss://rpc.drpc.testnet.arc.network',
+    'wss://rpc.quicknode.testnet.arc.network',
+  ],
   blockExplorer: 'https://testnet.arcscan.app',
   nativeCurrency: {
     name: 'USDC',
