@@ -12,10 +12,20 @@ import {
   Shield,
   Zap,
   ArrowRight,
-  AlertCircle
+  AlertCircle,
+  ChevronDown,
+  Wallet
 } from 'lucide-react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { WalletState, BridgeTransaction, BridgeQuote } from '@/lib/types'
 import type { DualWalletState } from '@/hooks/use-wallet'
+
+type BridgeToken = 'USDC' | 'SOL'
 
 interface BridgeWidgetProps {
   wallet: WalletState
@@ -42,9 +52,15 @@ export function BridgeWidget({
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
   const [isQuoting, setIsQuoting] = useState(false)
   const [destinationAddress, setDestinationAddress] = useState('')
+  const [selectedToken, setSelectedToken] = useState<BridgeToken>('USDC')
   
   // Use the pendingApproval prop from the hook instead of local state
   const awaitingApproval = pendingApproval
+  
+  // Get the current balance based on selected token
+  const currentBalance = selectedToken === 'USDC' 
+    ? dualWallet.solana.balance.usdc 
+    : dualWallet.solana.balance.sol
 
   // Check if both wallets are connected
   const solanaConnected = dualWallet.solana.connected
@@ -87,7 +103,11 @@ export function BridgeWidget({
   }
 
   const setMaxAmount = () => {
-    setAmount(dualWallet.solana.balance.toFixed(2))
+    // Leave a small amount for fees if bridging SOL
+    const maxBal = selectedToken === 'SOL' 
+      ? Math.max(0, currentBalance - 0.01) 
+      : currentBalance
+    setAmount(maxBal.toFixed(selectedToken === 'SOL' ? 4 : 2))
   }
 
   const getStatusColor = (status: BridgeTransaction['status']) => {
@@ -126,7 +146,7 @@ export function BridgeWidget({
               <span className="font-mono text-lg font-semibold">Bridge from Solana</span>
             </CardTitle>
             <CardDescription className="mt-1 font-mono text-[10px] uppercase tracking-widest">
-              Transfer USDC via Circle CCTP
+              Transfer SOL or USDC via Circle CCTP
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-muted/50 px-3 py-1.5">
@@ -164,7 +184,10 @@ export function BridgeWidget({
                     {truncateAddress(dualWallet.solana.address)}
                   </p>
                   <p className="font-mono text-xs font-medium">
-                    ${dualWallet.solana.balance.toFixed(2)} USDC
+                    {dualWallet.solana.balance.sol.toFixed(4)} SOL
+                  </p>
+                  <p className="font-mono text-[10px] text-muted-foreground">
+                    ${dualWallet.solana.balance.usdc.toFixed(2)} USDC
                   </p>
                 </div>
               ) : (
@@ -313,7 +336,7 @@ export function BridgeWidget({
                 <span className="font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">From</span>
                 <div className="flex items-center gap-2">
                   <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
-                  <span className="font-mono text-xs font-medium">Solana</span>
+                  <span className="font-mono text-xs font-medium">Solana Devnet</span>
                 </div>
               </div>
               
@@ -323,7 +346,7 @@ export function BridgeWidget({
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="h-14 border-border/30 bg-muted/30 pr-24 font-mono text-xl font-medium tabular-nums"
+                  className="h-14 border-border/30 bg-muted/30 pr-32 font-mono text-xl font-medium tabular-nums"
                   disabled={!bothWalletsConnected}
                 />
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
@@ -336,13 +359,36 @@ export function BridgeWidget({
                   >
                     MAX
                   </Button>
-                  <span className="font-mono text-xs font-medium">USDC</span>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" className="h-7 px-2 gap-1 font-mono text-xs font-medium">
+                        {selectedToken}
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => setSelectedToken('USDC')} className="font-mono text-xs">
+                        <div className="flex items-center gap-2">
+                          <div className="h-4 w-4 rounded-full bg-[#2775CA]" />
+                          USDC
+                        </div>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setSelectedToken('SOL')} className="font-mono text-xs">
+                        <div className="flex items-center gap-2">
+                          <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
+                          SOL
+                        </div>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </div>
               
               {solanaConnected && (
                 <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                  Balance: ${dualWallet.solana.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDC
+                  Balance: {selectedToken === 'SOL' 
+                    ? `${currentBalance.toFixed(4)} SOL` 
+                    : `$${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })} USDC`}
                 </p>
               )}
             </div>
@@ -370,12 +416,14 @@ export function BridgeWidget({
                     {isQuoting ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
                     ) : quote ? (
-                      `${quote.outputAmount.toFixed(2)}`
+                      selectedToken === 'SOL' 
+                        ? `${quote.outputAmount.toFixed(4)}` 
+                        : `${quote.outputAmount.toFixed(2)}`
                     ) : (
                       '0.00'
                     )}
                   </span>
-                  <span className="font-mono text-xs font-medium">USDC</span>
+                  <span className="font-mono text-xs font-medium">{selectedToken}</span>
                 </div>
               </div>
 
@@ -410,7 +458,7 @@ export function BridgeWidget({
             {/* Bridge Button */}
             <Button
               className="w-full h-12 font-mono text-sm font-medium uppercase tracking-wide"
-              disabled={!bothWalletsConnected || !quote || isLoading || parseFloat(amount) > dualWallet.solana.balance}
+              disabled={!bothWalletsConnected || !quote || isLoading || parseFloat(amount) > currentBalance}
               onClick={handleBridge}
             >
               {isLoading ? (
@@ -426,10 +474,10 @@ export function BridgeWidget({
                 'Connect Arc Wallet'
               ) : !amount || parseFloat(amount) <= 0 ? (
                 'Enter Amount'
-              ) : parseFloat(amount) > dualWallet.solana.balance ? (
+              ) : parseFloat(amount) > currentBalance ? (
                 'Insufficient Balance'
               ) : (
-                'Bridge to Arc'
+                `Bridge ${selectedToken} to Arc`
               )}
             </Button>
 

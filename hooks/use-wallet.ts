@@ -34,7 +34,7 @@ export interface DualWalletState {
   solana: {
     connected: boolean
     address: string | null
-    balance: number
+    balance: { usdc: number; sol: number }
   }
   arc: {
     connected: boolean
@@ -58,7 +58,7 @@ export function useWallet() {
   
   // Track BOTH wallets separately for bridging - this is independent of the main wallet state
   const [dualWallet, setDualWallet] = useState<DualWalletState>({
-    solana: { connected: false, address: null, balance: 0 },
+    solana: { connected: false, address: null, balance: { usdc: 0, sol: 0 } },
     arc: { connected: false, address: null, balance: { usdc: 0, silver: 0 }, isCorrectNetwork: false }
   })
   
@@ -234,6 +234,25 @@ export function useWallet() {
       const response = await provider.connect()
       const publicKey = response.publicKey.toString()
 
+      // Fetch native SOL balance
+      let solBalance = 0
+      try {
+        const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getBalance',
+            params: [publicKey],
+          }),
+        })
+        const balanceData = await balanceResponse.json()
+        solBalance = (balanceData.result?.value || 0) / 1e9 // Convert lamports to SOL
+      } catch {
+        // Failed to fetch SOL balance
+      }
+
       // Fetch SPL USDC balance
       let usdcBalance = 0
       try {
@@ -266,7 +285,7 @@ export function useWallet() {
         solana: {
           connected: true,
           address: publicKey,
-          balance: usdcBalance
+          balance: { usdc: usdcBalance, sol: solBalance }
         }
       }))
 
@@ -453,7 +472,7 @@ export function useWallet() {
     })
     
     setDualWallet({
-      solana: { connected: false, address: null, balance: 0 },
+      solana: { connected: false, address: null, balance: { usdc: 0, sol: 0 } },
       arc: { connected: false, address: null, balance: { usdc: 0, silver: 0 }, isCorrectNetwork: false }
     })
     
@@ -469,7 +488,7 @@ export function useWallet() {
         address: dualWallet.solana.address,
         chain: 'solana',
         balance: {
-          usdc: dualWallet.solana.balance,
+          usdc: dualWallet.solana.balance.usdc,
           silver: 0,
         },
       })
@@ -518,6 +537,27 @@ export function useWallet() {
     // Refresh Solana balances
     if (phantom?.isConnected && dualWallet.solana.connected && dualWallet.solana.address) {
       let usdcBalance = 0
+      let solBalance = 0
+      
+      // Fetch native SOL balance
+      try {
+        const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getBalance',
+            params: [dualWallet.solana.address],
+          }),
+        })
+        const balanceData = await balanceResponse.json()
+        solBalance = (balanceData.result?.value || 0) / 1e9
+      } catch {
+        // Failed to fetch SOL balance
+      }
+      
+      // Fetch USDC balance
       try {
         const tokenResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
           method: 'POST',
@@ -543,7 +583,7 @@ export function useWallet() {
       }
       setDualWallet(prev => ({
         ...prev,
-        solana: { ...prev.solana, balance: usdcBalance }
+        solana: { ...prev.solana, balance: { usdc: usdcBalance, sol: solBalance } }
       }))
       if (wallet.chain === 'solana') {
         setWallet(prev => ({ ...prev, balance: { ...prev.balance, usdc: usdcBalance } }))
@@ -605,7 +645,26 @@ export function useWallet() {
         try {
           const publicKey = phantom.publicKey.toString()
           
-          // Fetch real SPL USDC balance
+          // Fetch native SOL balance
+          let solBalance = 0
+          try {
+            const balanceResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'getBalance',
+                params: [publicKey],
+              }),
+            })
+            const balanceData = await balanceResponse.json()
+            solBalance = (balanceData.result?.value || 0) / 1e9
+          } catch {
+            // Failed to fetch SOL balance
+          }
+          
+          // Fetch SPL USDC balance
           let usdcBalance = 0
           try {
             const tokenResponse = await fetch(SOLANA_DEVNET.rpcUrl, {
@@ -636,7 +695,7 @@ export function useWallet() {
             solana: {
               connected: true,
               address: publicKey,
-              balance: usdcBalance
+              balance: { usdc: usdcBalance, sol: solBalance }
             }
           }))
         } catch {
