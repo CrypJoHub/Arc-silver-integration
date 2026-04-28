@@ -25,23 +25,28 @@ import {
 } from 'lucide-react'
 import type { WalletState } from '@/lib/types'
 import { ARC_TESTNET } from '@/lib/contracts'
+import type { DualWalletState } from '@/hooks/use-wallet'
 
 interface HeaderProps {
   wallet: WalletState
+  dualWallet: DualWalletState
   isConnecting: boolean
   onConnectSolana: () => void
   onConnectArc: () => void
   onDisconnect: () => void
+  onSwitchChain: (chain: 'solana' | 'arc') => void
   onSwitchNetwork?: () => Promise<boolean>
   isCorrectNetwork?: boolean
 }
 
 export function Header({
   wallet,
+  dualWallet,
   isConnecting,
   onConnectSolana,
   onConnectArc,
   onDisconnect,
+  onSwitchChain,
   onSwitchNetwork,
   isCorrectNetwork = true,
 }: HeaderProps) {
@@ -172,9 +177,76 @@ export function Header({
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64 shadow-soft-lg">
+              <DropdownMenuContent align="end" className="w-72 shadow-soft-lg">
+                {/* Wallet Toggle */}
                 <div className="px-3 py-2">
-                  <p className="text-xs text-muted-foreground">Connected to</p>
+                  <p className="text-xs text-muted-foreground mb-2">Switch Wallet</p>
+                  <div className="flex gap-1 p-1 bg-muted rounded-lg">
+                    <button
+                      type="button"
+                      onClick={() => onSwitchChain('solana')}
+                      disabled={!dualWallet.solana.connected}
+                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium transition-all ${
+                        wallet.chain === 'solana'
+                          ? 'bg-background shadow-sm text-foreground'
+                          : dualWallet.solana.connected
+                          ? 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                          : 'text-muted-foreground/50 cursor-not-allowed'
+                      }`}
+                    >
+                      <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195] flex items-center justify-center">
+                        <span className="text-[8px] font-bold text-white">S</span>
+                      </div>
+                      <span>Solana</span>
+                      {dualWallet.solana.connected && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSwitchChain('arc')}
+                      disabled={!dualWallet.arc.connected}
+                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium transition-all ${
+                        wallet.chain === 'arc'
+                          ? 'bg-background shadow-sm text-foreground'
+                          : dualWallet.arc.connected
+                          ? 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                          : 'text-muted-foreground/50 cursor-not-allowed'
+                      }`}
+                    >
+                      <div className="h-4 w-4 rounded-full bg-accent flex items-center justify-center">
+                        <span className="text-[8px] font-bold text-accent-foreground">A</span>
+                      </div>
+                      <span>Arc</span>
+                      {dualWallet.arc.connected && (
+                        <span className={`h-1.5 w-1.5 rounded-full ${dualWallet.arc.isCorrectNetwork ? 'bg-green-500' : 'bg-amber-500'}`} />
+                      )}
+                    </button>
+                  </div>
+                  {!dualWallet.solana.connected && wallet.chain === 'arc' && (
+                    <button
+                      type="button"
+                      onClick={onConnectSolana}
+                      className="mt-2 w-full text-xs text-primary hover:underline"
+                    >
+                      + Connect Phantom
+                    </button>
+                  )}
+                  {!dualWallet.arc.connected && wallet.chain === 'solana' && (
+                    <button
+                      type="button"
+                      onClick={onConnectArc}
+                      className="mt-2 w-full text-xs text-primary hover:underline"
+                    >
+                      + Connect MetaMask
+                    </button>
+                  )}
+                </div>
+                <DropdownMenuSeparator />
+                
+                {/* Current Wallet Info */}
+                <div className="px-3 py-2">
+                  <p className="text-xs text-muted-foreground">Active Wallet</p>
                   <div className="flex items-center justify-between">
                     <p className="font-medium capitalize">{wallet.chain}</p>
                     {!isCorrectNetwork && wallet.chain === 'arc' && (

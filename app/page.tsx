@@ -49,10 +49,12 @@ export default function ArcSilverApp() {
       <div className="relative z-10">
         <Header 
           wallet={wallet.wallet}
+          dualWallet={wallet.dualWallet}
           isConnecting={wallet.isConnecting}
           onConnectSolana={wallet.connectSolana}
           onConnectArc={wallet.connectArc}
           onDisconnect={wallet.disconnect}
+          onSwitchChain={wallet.switchChain}
           onSwitchNetwork={wallet.switchToArcNetwork}
           isCorrectNetwork={isCorrectNetwork}
         />
