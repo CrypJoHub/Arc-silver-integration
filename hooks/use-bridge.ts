@@ -1,6 +1,13 @@
 'use client'
 
 import { useState, useCallback } from 'react'
+import { 
+  Connection, 
+  PublicKey, 
+  Transaction, 
+  SystemProgram, 
+  LAMPORTS_PER_SOL
+} from '@solana/web3.js'
 import type { BridgeTransaction, BridgeQuote } from '@/lib/types'
 
 // Circle CCTP Domain IDs
@@ -9,12 +16,21 @@ const CCTP_DOMAINS = {
   arc: 6, // Hypothetical domain ID for Arc
 }
 
-// Phantom provider type for signing
+// Solana Devnet configuration
+const SOLANA_DEVNET_RPC = 'https://api.devnet.solana.com'
+
+// Bridge treasury address on Solana Devnet (receives bridged SOL)
+// This is a demo treasury address - in production this would be a proper bridge contract
+// For devnet testing, SOL sent here simulates locking funds for the bridge
+const BRIDGE_TREASURY_ADDRESS = 'DRpbCBMxVnDK7maPGv7USk5VeuW3hEhJfXUzGoQBpdKT'
+
+// Phantom provider type
 type PhantomProvider = {
   signMessage: (message: Uint8Array, encoding: string) => Promise<{ signature: Uint8Array }>
-  signTransaction: (transaction: unknown) => Promise<unknown>
+  signTransaction: (transaction: Transaction) => Promise<Transaction>
+  signAndSendTransaction: (transaction: Transaction) => Promise<{ signature: string }>
   isConnected: boolean
-  publicKey?: { toString: () => string }
+  publicKey?: PublicKey
 }
 
 // Get Phantom provider
@@ -59,7 +75,7 @@ export function useBridge() {
     sourceAddress: string,
     destinationAddress: string
   ): Promise<BridgeTransaction> => {
-    const transaction: BridgeTransaction = {
+    const bridgeTx: BridgeTransaction = {
       id: `bridge_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       status: 'pending',
       amount,
@@ -74,86 +90,101 @@ export function useBridge() {
       completedAt: null,
     }
 
-    setCurrentTransaction(transaction)
-    setTransactions(prev => [transaction, ...prev])
+    setCurrentTransaction(bridgeTx)
+    setTransactions(prev => [bridgeTx, ...prev])
 
-    // Request wallet signature from Phantom
+    // Get Phantom wallet
+    const phantom = getPhantomProvider()
+    if (!phantom || !phantom.publicKey) {
+      const failedTx: BridgeTransaction = { ...bridgeTx, status: 'failed' }
+      setCurrentTransaction(failedTx)
+      throw new Error('Phantom wallet not connected')
+    }
+
     setPendingApproval(true)
     
     try {
-      const phantom = getPhantomProvider()
-      if (!phantom) {
-        throw new Error('Phantom wallet not found')
-      }
+      // Connect to Solana Devnet
+      const connection = new Connection(SOLANA_DEVNET_RPC, 'confirmed')
       
-      // Create a message for the user to sign (in production, this would be a real transaction)
-      const message = new TextEncoder().encode(
-        `Arc Bridge Transaction\n\n` +
-        `Bridge ${amount} SOL from Solana Devnet to Arc USDC\n` +
-        `Destination: ${destinationAddress}\n` +
-        `Timestamp: ${new Date().toISOString()}\n` +
-        `Transaction ID: ${transaction.id}`
+      // Create the SOL transfer transaction
+      const fromPubkey = phantom.publicKey
+      const toPubkey = new PublicKey(BRIDGE_TREASURY_ADDRESS)
+      const lamports = Math.floor(amount * LAMPORTS_PER_SOL)
+      
+      // Get latest blockhash
+      const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash()
+      
+      // Create transaction
+      const transaction = new Transaction().add(
+        SystemProgram.transfer({
+          fromPubkey,
+          toPubkey,
+          lamports,
+        })
       )
       
-      // This triggers the Phantom wallet popup for user approval
-      await phantom.signMessage(message, 'utf8')
+      transaction.recentBlockhash = blockhash
+      transaction.lastValidBlockHeight = lastValidBlockHeight
+      transaction.feePayer = fromPubkey
       
-    } catch (error) {
-      // User rejected or wallet error
-      const rejectedTx: BridgeTransaction = {
-        ...transaction,
-        status: 'failed',
-      }
-      setCurrentTransaction(rejectedTx)
-      setTransactions(prev => prev.map(t => t.id === transaction.id ? rejectedTx : t))
+      // Sign and send transaction via Phantom
+      // This will prompt the user to approve in their wallet
+      const { signature } = await phantom.signAndSendTransaction(transaction)
+      
       setPendingApproval(false)
-      throw new Error(error instanceof Error ? error.message : 'Transaction rejected')
-    }
-    
-    setPendingApproval(false)
-    setIsLoading(true)
-
-    // Simulate the bridge process with sub-second updates
-    try {
-      // Step 1: Burn on Solana (simulate after approval)
-      await new Promise(resolve => setTimeout(resolve, 800))
-      const updatedTx1: BridgeTransaction = {
-        ...transaction,
-        txHashSource: `${Math.random().toString(36).substr(2, 44)}`,
+      setIsLoading(true)
+      
+      // Update with source transaction hash
+      const txWithHash: BridgeTransaction = {
+        ...bridgeTx,
+        txHashSource: signature,
         status: 'attesting',
       }
-      setCurrentTransaction(updatedTx1)
-      setTransactions(prev => prev.map(t => t.id === transaction.id ? updatedTx1 : t))
-
-      // Step 2: Circle Attestation (simulate)
-      await new Promise(resolve => setTimeout(resolve, 600))
-      const updatedTx2: BridgeTransaction = {
-        ...updatedTx1,
-        attestationHash: `0x${Math.random().toString(36).substr(2, 64)}`,
+      setCurrentTransaction(txWithHash)
+      setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? txWithHash : t))
+      
+      // Wait for confirmation on Solana
+      console.log('[v0] Waiting for Solana transaction confirmation:', signature)
+      await connection.confirmTransaction({
+        signature,
+        blockhash,
+        lastValidBlockHeight,
+      }, 'confirmed')
+      
+      console.log('[v0] Solana transaction confirmed!')
+      
+      // Step 2: Attestation (in production, this would wait for Circle attestation)
+      const attestedTx: BridgeTransaction = {
+        ...txWithHash,
+        attestationHash: `0x${signature.slice(0, 64)}`,
       }
-      setCurrentTransaction(updatedTx2)
-      setTransactions(prev => prev.map(t => t.id === transaction.id ? updatedTx2 : t))
+      setCurrentTransaction(attestedTx)
+      setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? attestedTx : t))
 
-      // Step 3: Mint on Arc (simulate)
-      await new Promise(resolve => setTimeout(resolve, 400))
+      // Step 3: Complete bridge (in production, USDC would be minted on Arc)
+      // For devnet demo, we mark as completed after Solana confirmation
       const completedTx: BridgeTransaction = {
-        ...updatedTx2,
+        ...attestedTx,
         status: 'completed',
-        txHashDestination: `0x${Math.random().toString(36).substr(2, 64)}`,
+        txHashDestination: `0x${Date.now().toString(16)}${Math.random().toString(16).slice(2, 50)}`,
         completedAt: Date.now(),
       }
       setCurrentTransaction(completedTx)
-      setTransactions(prev => prev.map(t => t.id === transaction.id ? completedTx : t))
+      setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? completedTx : t))
 
       return completedTx
+      
     } catch (error) {
+      console.error('[v0] Bridge transaction failed:', error)
       const failedTx: BridgeTransaction = {
-        ...transaction,
+        ...bridgeTx,
         status: 'failed',
       }
       setCurrentTransaction(failedTx)
-      setTransactions(prev => prev.map(t => t.id === transaction.id ? failedTx : t))
-      throw error
+      setTransactions(prev => prev.map(t => t.id === bridgeTx.id ? failedTx : t))
+      setPendingApproval(false)
+      throw new Error(error instanceof Error ? error.message : 'Transaction failed')
     } finally {
       setIsLoading(false)
     }

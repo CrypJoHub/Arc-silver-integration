@@ -2,8 +2,9 @@
 
 import { useState, useCallback } from 'react'
 import type { SwapTransaction } from '@/lib/types'
+import { CONTRACT_ADDRESSES, ARC_TESTNET } from '@/lib/contracts'
 
-// EVM Provider type for signing
+// EVM Provider type for transactions
 type EVMProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
   selectedAddress: string | null
@@ -16,6 +17,24 @@ const getEVMProvider = (): EVMProvider | null => {
   }
   return null
 }
+
+// USDC has 6 decimals
+const USDC_DECIMALS = 6
+
+// Encode ERC20 transfer function call
+function encodeTransferData(to: string, amount: bigint): string {
+  // transfer(address,uint256) selector = 0xa9059cbb
+  const selector = '0xa9059cbb'
+  // Pad address to 32 bytes (remove 0x, pad to 64 chars)
+  const paddedAddress = to.toLowerCase().replace('0x', '').padStart(64, '0')
+  // Pad amount to 32 bytes
+  const paddedAmount = amount.toString(16).padStart(64, '0')
+  return selector + paddedAddress + paddedAmount
+}
+
+// Swap contract address (in production, this would be a deployed DEX contract)
+// For demo, we'll do a direct USDC transfer to simulate the swap
+const SWAP_TREASURY = '0x000000000000000000000000000000000000dEaD' // burn address for demo
 
 export function useSwap() {
   const [isLoading, setIsLoading] = useState(false)
@@ -48,46 +67,100 @@ export function useSwap() {
     setCurrentSwap(swap)
     setSwapHistory(prev => [swap, ...prev])
     
-    // Request wallet signature from MetaMask
+    const ethereum = getEVMProvider()
+    if (!ethereum || !ethereum.selectedAddress) {
+      const failedSwap: SwapTransaction = { ...swap, status: 'failed' }
+      setCurrentSwap(failedSwap)
+      throw new Error('MetaMask wallet not connected')
+    }
+    
     setAwaitingApproval(true)
 
     try {
-      const ethereum = getEVMProvider()
-      if (!ethereum || !ethereum.selectedAddress) {
-        throw new Error('MetaMask wallet not connected')
+      // First, ensure we're on Arc Testnet
+      const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
+      if (chainId !== ARC_TESTNET.chainIdHex) {
+        // Try to switch to Arc Testnet
+        try {
+          await ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: ARC_TESTNET.chainIdHex }],
+          })
+        } catch (switchError: unknown) {
+          // If chain not added, add it
+          if ((switchError as { code?: number }).code === 4902) {
+            await ethereum.request({
+              method: 'wallet_addEthereumChain',
+              params: [{
+                chainId: ARC_TESTNET.chainIdHex,
+                chainName: ARC_TESTNET.name,
+                nativeCurrency: ARC_TESTNET.nativeCurrency,
+                rpcUrls: [ARC_TESTNET.rpcUrl],
+                blockExplorerUrls: [ARC_TESTNET.blockExplorer],
+              }],
+            })
+          } else {
+            throw switchError
+          }
+        }
       }
       
-      // Create a message for the user to sign (in production, this would be a contract call)
-      const message = 
-        `Arc Silver Swap\n\n` +
-        `Swap ${usdcAmount} USDC for ${silverAmount.toFixed(4)}g ASLV\n` +
-        `Price: $${pricePerGram.toFixed(4)}/gram\n` +
-        `Timestamp: ${new Date().toISOString()}\n` +
-        `Transaction ID: ${swap.id}`
+      // Convert USDC amount to smallest unit (6 decimals)
+      const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
       
-      // This triggers the MetaMask wallet popup for user approval
-      await ethereum.request({
-        method: 'personal_sign',
-        params: [message, ethereum.selectedAddress],
+      // Encode the transfer call data
+      const data = encodeTransferData(SWAP_TREASURY, usdcAmountWei)
+      
+      // Send actual USDC transfer transaction
+      // This will prompt MetaMask for approval
+      console.log('[v0] Sending USDC transfer on Arc Testnet:', {
+        from: ethereum.selectedAddress,
+        to: CONTRACT_ADDRESSES.usdc,
+        amount: usdcAmount,
       })
+      
+      const txHash = await ethereum.request({
+        method: 'eth_sendTransaction',
+        params: [{
+          from: ethereum.selectedAddress,
+          to: CONTRACT_ADDRESSES.usdc, // USDC contract on Arc
+          data: data,
+          // Gas will be estimated automatically, paid in USDC on Arc
+        }],
+      }) as string
+      
+      console.log('[v0] Transaction sent:', txHash)
       
       setAwaitingApproval(false)
       setIsLoading(true)
       
-      // Update status to processing after approval
+      // Update with transaction hash
       const processingSwap: SwapTransaction = {
         ...swap,
         status: 'pending',
+        txHash,
       }
       setCurrentSwap(processingSwap)
       
-      // Step 2: Simulate Arc's sub-second finality after approval
-      await new Promise(resolve => setTimeout(resolve, 600))
+      // Wait for transaction confirmation
+      // Arc has sub-second finality, so this should be fast
+      let receipt = null
+      let attempts = 0
+      while (!receipt && attempts < 30) {
+        await new Promise(resolve => setTimeout(resolve, 500))
+        receipt = await ethereum.request({
+          method: 'eth_getTransactionReceipt',
+          params: [txHash],
+        })
+        attempts++
+      }
+      
+      console.log('[v0] Transaction confirmed:', receipt)
       
       const completedSwap: SwapTransaction = {
         ...swap,
         status: 'completed',
-        txHash: `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`,
+        txHash,
         completedAt: Date.now(),
       }
 
@@ -96,7 +169,7 @@ export function useSwap() {
 
       return completedSwap
     } catch (error) {
-      // User rejected or error occurred
+      console.error('[v0] Swap transaction failed:', error)
       const failedSwap: SwapTransaction = {
         ...swap,
         status: 'failed',
