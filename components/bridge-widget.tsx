@@ -228,22 +228,9 @@ export function BridgeWidget({
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <p className="font-mono text-[10px] text-muted-foreground">
-                    Not connected
-                  </p>
-                  {onConnectSolana && (
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={onConnectSolana}
-                      disabled={isConnecting}
-                      className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
-                    >
-                      {isConnecting ? 'Connecting...' : 'Connect Phantom'}
-                    </Button>
-                  )}
-                </div>
+                <p className="font-mono text-[10px] text-muted-foreground">
+                  Not connected
+                </p>
               )}
             </div>
 
@@ -270,22 +257,9 @@ export function BridgeWidget({
                   </p>
                 </div>
               ) : (
-                <div className="space-y-2">
-                  <p className="font-mono text-[10px] text-muted-foreground">
-                    Not connected
-                  </p>
-                  {onConnectArc && (
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={onConnectArc}
-                      disabled={isConnecting}
-                      className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
-                    >
-                      {isConnecting ? 'Connecting...' : 'Connect MetaMask'}
-                    </Button>
-                  )}
-                </div>
+                <p className="font-mono text-[10px] text-muted-foreground">
+                  Not connected
+                </p>
               )}
             </div>
           </div>
