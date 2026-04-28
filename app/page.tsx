@@ -150,6 +150,9 @@ export default function ArcSilverApp() {
                   onGetQuote={bridge.getQuote}
                   onInitiateBridge={bridge.initiateBridge}
                   onClearTransaction={bridge.clearCurrentTransaction}
+                  onConnectSolana={wallet.connectSolana}
+                  onConnectArc={wallet.connectArc}
+                  isConnecting={wallet.isConnecting}
                 />
               </div>
 

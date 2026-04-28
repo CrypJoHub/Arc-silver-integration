@@ -27,6 +27,9 @@ interface BridgeWidgetProps {
   onGetQuote: (amount: number) => Promise<BridgeQuote>
   onInitiateBridge: (amount: number, sourceAddress: string, destinationAddress: string) => Promise<BridgeTransaction>
   onClearTransaction: () => void
+  onConnectSolana?: () => void
+  onConnectArc?: () => void
+  isConnecting?: boolean
 }
 
 export function BridgeWidget({
@@ -38,6 +41,9 @@ export function BridgeWidget({
   onGetQuote,
   onInitiateBridge,
   onClearTransaction,
+  onConnectSolana,
+  onConnectArc,
+  isConnecting = false,
 }: BridgeWidgetProps) {
   const [amount, setAmount] = useState('')
   const [quote, setQuote] = useState<BridgeQuote | null>(null)
@@ -145,10 +151,25 @@ export function BridgeWidget({
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
+        {/* Connection Required Alert */}
+        {!bothWalletsConnected && (
+          <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-4">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-600 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-mono text-sm font-medium text-amber-800">Connect Both Wallets</p>
+                <p className="font-mono text-xs text-amber-700 mt-1">
+                  To bridge SOL from Solana Devnet to USDC on Arc, you need to connect both Phantom (Solana) and MetaMask (Arc) wallets simultaneously.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Wallet Connection Status */}
         <div className="rounded-lg border border-border/30 bg-muted/20 p-4 space-y-3">
           <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-            Wallet Status
+            Wallet Status {bothWalletsConnected && <span className="text-success ml-2">Ready to Bridge</span>}
           </p>
           <div className="grid grid-cols-2 gap-3">
             {/* Solana Wallet */}
@@ -177,9 +198,22 @@ export function BridgeWidget({
                   </p>
                 </div>
               ) : (
-                <p className="font-mono text-[10px] text-muted-foreground">
-                  Not connected
-                </p>
+                <div className="space-y-2">
+                  <p className="font-mono text-[10px] text-muted-foreground">
+                    Not connected
+                  </p>
+                  {onConnectSolana && (
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={onConnectSolana}
+                      disabled={isConnecting}
+                      className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
+                    >
+                      {isConnecting ? 'Connecting...' : 'Connect Phantom'}
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -206,9 +240,22 @@ export function BridgeWidget({
                   </p>
                 </div>
               ) : (
-                <p className="font-mono text-[10px] text-muted-foreground">
-                  Not connected
-                </p>
+                <div className="space-y-2">
+                  <p className="font-mono text-[10px] text-muted-foreground">
+                    Not connected
+                  </p>
+                  {onConnectArc && (
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={onConnectArc}
+                      disabled={isConnecting}
+                      className="w-full h-7 font-mono text-[10px] uppercase tracking-wide"
+                    >
+                      {isConnecting ? 'Connecting...' : 'Connect MetaMask'}
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           </div>
