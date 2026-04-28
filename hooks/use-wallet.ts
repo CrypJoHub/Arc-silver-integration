@@ -479,28 +479,78 @@ export function useWallet() {
     }
   }, [])
 
-  // Disconnect ALL wallets
+  // Disconnect only the currently active wallet
   const disconnect = useCallback(() => {
-    const phantomProvider = getPhantomProvider()
-    if (phantomProvider?.isConnected) {
-      phantomProvider.disconnect().catch(() => {})
-    }
-
-    setWallet({
-      connected: false,
-      address: null,
-      chain: null,
-      balance: { usdc: 0, silver: 0 },
-    })
+    const currentChain = wallet.chain
     
-    setDualWallet({
-      solana: { connected: false, address: null, balance: { usdc: 0, sol: 0 } },
-      arc: { connected: false, address: null, balance: { usdc: 0, silver: 0 }, isCorrectNetwork: false }
-    })
+    if (currentChain === 'solana') {
+      // Disconnect Solana wallet
+      const phantomProvider = getPhantomProvider()
+      if (phantomProvider?.isConnected) {
+        phantomProvider.disconnect().catch(() => {})
+      }
+      
+      setDualWallet(prev => ({
+        ...prev,
+        solana: { connected: false, address: null, balance: { usdc: 0, sol: 0 } }
+      }))
+      
+      // If Arc is still connected, switch to it
+      if (dualWallet.arc.connected) {
+        setWallet({
+          connected: true,
+          address: dualWallet.arc.address,
+          chain: 'arc',
+          balance: dualWallet.arc.balance,
+        })
+      } else {
+        setWallet({
+          connected: false,
+          address: null,
+          chain: null,
+          balance: { usdc: 0, silver: 0 },
+        })
+      }
+    } else if (currentChain === 'arc') {
+      // Disconnect Arc wallet (MetaMask doesn't have a disconnect method)
+      setDualWallet(prev => ({
+        ...prev,
+        arc: { connected: false, address: null, balance: { usdc: 0, silver: 0 }, isCorrectNetwork: false }
+      }))
+      
+      // If Solana is still connected, switch to it
+      if (dualWallet.solana.connected) {
+        setWallet({
+          connected: true,
+          address: dualWallet.solana.address,
+          chain: 'solana',
+          balance: {
+            usdc: dualWallet.solana.balance.usdc,
+            silver: 0,
+          },
+        })
+      } else {
+        setWallet({
+          connected: false,
+          address: null,
+          chain: null,
+          balance: { usdc: 0, silver: 0 },
+        })
+      }
+      
+      setIsCorrectNetwork(true)
+    } else {
+      // No wallet connected, reset everything
+      setWallet({
+        connected: false,
+        address: null,
+        chain: null,
+        balance: { usdc: 0, silver: 0 },
+      })
+    }
     
     setError(null)
-    setIsCorrectNetwork(true)
-  }, [getPhantomProvider])
+  }, [wallet.chain, dualWallet, getPhantomProvider])
 
   // Switch chain (switch between showing Solana and Arc in main wallet UI)
   const switchChain = useCallback(async (chain: 'solana' | 'arc') => {
