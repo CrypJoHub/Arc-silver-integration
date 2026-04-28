@@ -66,39 +66,22 @@ export function useSwap() {
     setAwaitingApproval(true)
 
     try {
-      // First, ensure we're on Arc Testnet
-      const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
-      const chainIdInt = parseInt(chainId, 16)
-      
-      // Check both hex and int comparison
-      const isOnArc = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
-      if (!isOnArc) {
-        // Try to switch to Arc Testnet
-        try {
-          await ethereum.request({
-            method: 'wallet_switchEthereumChain',
-            params: [{ chainId: ARC_TESTNET.chainIdHex }],
-          })
-        } catch (switchError: unknown) {
-          // If chain not added, add it
-          if ((switchError as { code?: number }).code === 4902) {
-            await ethereum.request({
-              method: 'wallet_addEthereumChain',
-              params: [{
-                chainId: ARC_TESTNET.chainIdHex,
-                chainName: ARC_TESTNET.name,
-                nativeCurrency: ARC_TESTNET.nativeCurrency,
-                rpcUrls: [ARC_TESTNET.rpcUrl],
-                blockExplorerUrls: [ARC_TESTNET.blockExplorer],
-              }],
-            })
-          } else {
-            throw switchError
-          }
-        }
+      // Check current network - handle various chainId formats from MetaMask
+      const chainIdRaw = await ethereum.request({ method: 'eth_chainId' }) as string
+      let chainIdInt: number
+      if (typeof chainIdRaw === 'string' && chainIdRaw.startsWith('0x')) {
+        chainIdInt = parseInt(chainIdRaw, 16)
+      } else {
+        chainIdInt = Number(chainIdRaw)
       }
       
-      // Convert USDC amount to smallest unit (6 decimals)
+      // If not on Arc Testnet, throw error instead of prompting to switch
+      // User should already be on the correct network before swapping
+      if (chainIdInt !== ARC_TESTNET.chainId) {
+        throw new Error('Please switch to Arc Testnet in MetaMask before swapping')
+      }
+      
+      // Convert USDC amount to smallest unit (18 decimals)
       // USDC is the NATIVE currency on Arc, so we send it like ETH
       const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
       const valueHex = '0x' + usdcAmountWei.toString(16)
