@@ -103,7 +103,11 @@ export function SwapWidget({
     const numUsdc = parseFloat(usdcAmount)
     if (isNaN(numUsdc) || numUsdc <= 0) return
 
-    await onExecuteSwap(numUsdc, pricePerGram)
+    try {
+      await onExecuteSwap(numUsdc, pricePerGram)
+    } catch {
+      // Swap failed - error handled in hook
+    }
   }
 
   const toggleDirection = () => {

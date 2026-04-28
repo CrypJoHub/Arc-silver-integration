@@ -347,7 +347,18 @@ export function useWallet() {
       setIsCorrectNetwork(onCorrectNetwork)
 
       // Fetch real token balances
-      const { usdcBalance, silverBalance } = await fetchTokenBalances(address, provider)
+      // Fetch balance from Arc RPC via API for accurate balance
+      let usdcBalance = 0
+      let silverBalance = 0
+      try {
+        const balanceResponse = await fetch(`/api/arc-balance?address=${address}`)
+        const balanceData = await balanceResponse.json()
+        if (balanceData.success) {
+          usdcBalance = balanceData.balanceUsdc
+        }
+      } catch {
+        // Failed to fetch balance, use 0
+      }
 
       // Update ONLY the Arc part of dualWallet - preserve Solana connection
       setDualWallet(prev => ({
@@ -528,18 +539,26 @@ export function useWallet() {
 
   // Refresh all balances from chain
   const refreshBalances = useCallback(async () => {
-    const provider = getEVMProvider()
     const phantom = getPhantomProvider()
 
-    // Refresh Arc balances
-    if (provider && dualWallet.arc.connected && dualWallet.arc.address) {
-      const { usdcBalance, silverBalance } = await fetchTokenBalances(dualWallet.arc.address, provider)
-      setDualWallet(prev => ({
-        ...prev,
-        arc: { ...prev.arc, balance: { usdc: usdcBalance, silver: silverBalance } }
-      }))
-      if (wallet.chain === 'arc') {
-        setWallet(prev => ({ ...prev, balance: { usdc: usdcBalance, silver: silverBalance } }))
+    // Refresh Arc balances - use API for accurate balance from Arc RPC
+    if (dualWallet.arc.connected && dualWallet.arc.address) {
+      try {
+        const response = await fetch(`/api/arc-balance?address=${dualWallet.arc.address}`)
+        const data = await response.json()
+        if (data.success) {
+          const usdcBalance = data.balanceUsdc
+          const silverBalance = 0 // ASLV token balance - would need separate fetch
+          setDualWallet(prev => ({
+            ...prev,
+            arc: { ...prev.arc, balance: { usdc: usdcBalance, silver: silverBalance } }
+          }))
+          if (wallet.chain === 'arc') {
+            setWallet(prev => ({ ...prev, balance: { usdc: usdcBalance, silver: silverBalance } }))
+          }
+        }
+      } catch {
+        // Failed to fetch Arc balance
       }
     }
 

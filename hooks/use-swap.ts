@@ -68,7 +68,11 @@ export function useSwap() {
     try {
       // First, ensure we're on Arc Testnet
       const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
-      if (chainId !== ARC_TESTNET.chainIdHex) {
+      const chainIdInt = parseInt(chainId, 16)
+      
+      // Check both hex and int comparison
+      const isOnArc = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
+      if (!isOnArc) {
         // Try to switch to Arc Testnet
         try {
           await ethereum.request({
@@ -107,7 +111,6 @@ export function useSwap() {
           from: ethereum.selectedAddress,
           to: SWAP_TREASURY,
           value: valueHex,
-          // Gas is paid in native USDC on Arc
         }],
       }) as string
       
@@ -135,8 +138,6 @@ export function useSwap() {
         attempts++
       }
       
-      console.log('[v0] Transaction confirmed:', receipt)
-      
       const completedSwap: SwapTransaction = {
         ...swap,
         status: 'completed',
@@ -148,8 +149,7 @@ export function useSwap() {
       setSwapHistory(prev => prev.map(s => s.id === swap.id ? completedSwap : s))
 
       return completedSwap
-    } catch (error) {
-      console.error('[v0] Swap transaction failed:', error)
+    } catch {
       const failedSwap: SwapTransaction = {
         ...swap,
         status: 'failed',

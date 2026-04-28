@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { ARC_TESTNET } from '@/lib/contracts'
+
+// Fetch native USDC balance from Arc Testnet RPC directly
+export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url)
+  const address = searchParams.get('address')
+
+  if (!address) {
+    return NextResponse.json({ error: 'Address required' }, { status: 400 })
+  }
+
+  // Validate address format
+  if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
+    return NextResponse.json({ error: 'Invalid address format' }, { status: 400 })
+  }
+
+  try {
+    // Fetch native USDC balance directly from Arc Testnet RPC
+    const response = await fetch(ARC_TESTNET.rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        method: 'eth_getBalance',
+        params: [address, 'latest'],
+        id: 1,
+      }),
+    })
+
+    if (!response.ok) {
+      throw new Error(`RPC request failed: ${response.status}`)
+    }
+
+    const data = await response.json()
+    
+    if (data.error) {
+      throw new Error(data.error.message || 'RPC error')
+    }
+
+    // Parse the hex balance - USDC has 6 decimals on Arc
+    const balanceHex = data.result
+    const balanceWei = BigInt(balanceHex || '0x0')
+    const balanceUsdc = Number(balanceWei) / 1e6
+
+    return NextResponse.json({
+      success: true,
+      address,
+      balanceWei: balanceWei.toString(),
+      balanceUsdc,
+      network: 'Arc Testnet',
+      chainId: ARC_TESTNET.chainId,
+    })
+  } catch (error) {
+    console.error('Arc balance fetch error:', error)
+    return NextResponse.json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to fetch balance',
+      balanceUsdc: 0,
+    }, { status: 500 })
+  }
+}
