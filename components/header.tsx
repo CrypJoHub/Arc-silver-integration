@@ -177,63 +177,48 @@ export function Header({
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72 shadow-soft-lg">
-                {/* Wallet Toggle */}
-                <div className="px-3 py-2">
-                  <p className="text-xs text-muted-foreground mb-2">Switch Wallet</p>
-                  <div className="flex gap-1 p-1 bg-muted rounded-lg">
-                    <button
-                      type="button"
-                      onClick={() => onSwitchChain('solana')}
-                      disabled={!dualWallet.solana.connected}
-                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium transition-all ${
-                        wallet.chain === 'solana'
-                          ? 'bg-background shadow-sm text-foreground'
-                          : dualWallet.solana.connected
-                          ? 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                          : 'text-muted-foreground/50 cursor-not-allowed'
-                      }`}
-                    >
-                      <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195] flex items-center justify-center">
-                        <span className="text-[8px] font-bold text-white">S</span>
+              <DropdownMenuContent align="end" className="w-64 shadow-soft-lg">
+                {/* Wallet Status */}
+                <div className="px-3 py-2 space-y-2">
+                  <p className="text-xs text-muted-foreground">Connected Wallets</p>
+                  
+                  {/* Solana Status */}
+                  <div 
+                    className={`flex items-center justify-between p-2 rounded-md cursor-pointer transition-colors ${
+                      wallet.chain === 'solana' ? 'bg-muted' : 'hover:bg-muted/50'
+                    } ${!dualWallet.solana.connected ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    onClick={() => dualWallet.solana.connected && onSwitchChain('solana')}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="h-5 w-5 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195] flex items-center justify-center">
+                        <span className="text-[9px] font-bold text-white">S</span>
                       </div>
-                      <span>Solana</span>
-                      {dualWallet.solana.connected && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onSwitchChain('arc')}
-                      disabled={!dualWallet.arc.connected}
-                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium transition-all ${
-                        wallet.chain === 'arc'
-                          ? 'bg-background shadow-sm text-foreground'
-                          : dualWallet.arc.connected
-                          ? 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                          : 'text-muted-foreground/50 cursor-not-allowed'
-                      }`}
-                    >
-                      <div className="h-4 w-4 rounded-full bg-accent flex items-center justify-center">
-                        <span className="text-[8px] font-bold text-accent-foreground">A</span>
-                      </div>
-                      <span>Arc</span>
-                      {dualWallet.arc.connected && (
-                        <span className={`h-1.5 w-1.5 rounded-full ${dualWallet.arc.isCorrectNetwork ? 'bg-green-500' : 'bg-amber-500'}`} />
-                      )}
-                    </button>
+                      <span className="text-sm font-medium">Solana</span>
+                    </div>
+                    <span className={`h-2 w-2 rounded-full ${dualWallet.solana.connected ? 'bg-green-500' : 'bg-muted-foreground/30'}`} />
                   </div>
-                </div>
-                <DropdownMenuSeparator />
-                
-                {/* Current Wallet Info */}
-                <div className="px-3 py-2">
-                  <p className="text-xs text-muted-foreground">Active Wallet</p>
-                  <div className="flex items-center justify-between">
-                    <p className="font-medium capitalize">{wallet.chain}</p>
-                    {!isCorrectNetwork && wallet.chain === 'arc' && (
-                      <span className="text-xs text-destructive">Wrong Network</span>
-                    )}
+                  
+                  {/* Arc Status */}
+                  <div 
+                    className={`flex items-center justify-between p-2 rounded-md cursor-pointer transition-colors ${
+                      wallet.chain === 'arc' ? 'bg-muted' : 'hover:bg-muted/50'
+                    } ${!dualWallet.arc.connected ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    onClick={() => dualWallet.arc.connected && onSwitchChain('arc')}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="h-5 w-5 rounded-full bg-accent flex items-center justify-center">
+                        <span className="text-[9px] font-bold text-accent-foreground">A</span>
+                      </div>
+                      <span className="text-sm font-medium">Arc</span>
+                      {!isCorrectNetwork && dualWallet.arc.connected && (
+                        <span className="text-[10px] text-amber-600">(Wrong Network)</span>
+                      )}
+                    </div>
+                    <span className={`h-2 w-2 rounded-full ${
+                      dualWallet.arc.connected 
+                        ? (dualWallet.arc.isCorrectNetwork ? 'bg-green-500' : 'bg-amber-500')
+                        : 'bg-muted-foreground/30'
+                    }`} />
                   </div>
                 </div>
                 <DropdownMenuSeparator />
