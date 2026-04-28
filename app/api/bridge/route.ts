@@ -13,8 +13,8 @@ const TREASURY_PRIVATE_KEY = process.env.ARC_BRIDGE_TREASURY_PRIVATE_KEY
 // Expected bridge treasury on Solana that receives SOL
 const SOLANA_BRIDGE_TREASURY = '9B5XszUGdMaxCZ7uSQhPzdks5ZQSmWxrmzCSvtJ6Ns6g'
 
-// USDC has 6 decimals
-const USDC_DECIMALS = 6
+// USDC has 18 decimals as native currency on Arc (like ETH)
+const USDC_DECIMALS = 18
 
 // SOL to USDC conversion rate (for demo, using approximate rate)
 // In production, this would come from an oracle
@@ -130,7 +130,7 @@ async function sendUsdcOnArc(
     if (balance < amountWei) {
       return { 
         success: false, 
-        error: `Insufficient treasury balance. Have ${Number(balance) / 1e6} USDC, need ${usdcAmount} USDC` 
+        error: `Insufficient treasury balance. Have ${Number(balance) / 1e18} USDC, need ${usdcAmount} USDC` 
       }
     }
     

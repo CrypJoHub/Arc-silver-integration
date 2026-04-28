@@ -134,7 +134,7 @@ export const ARC_TESTNET = {
   nativeCurrency: {
     name: 'USDC',
     symbol: 'USDC',
-    decimals: 6,
+    decimals: 18,
   },
   features: {
     nativeUsdcGas: true,
@@ -155,7 +155,7 @@ export const ARC_MAINNET = {
   nativeCurrency: {
     name: 'USDC',
     symbol: 'USDC',
-    decimals: 6,
+    decimals: 18,
   },
   features: {
     nativeUsdcGas: true,

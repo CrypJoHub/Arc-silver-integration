@@ -333,13 +333,17 @@ export function useWallet() {
       }
       const address = accounts[0]
 
-      // Check current network - normalize for case-insensitive comparison
-      const chainId = await provider.request({ method: 'eth_chainId' }) as string
-      const chainIdInt = parseInt(chainId, 16)
+      // Check current network - handle various chainId formats from MetaMask
+      const chainIdRaw = await provider.request({ method: 'eth_chainId' }) as string
+      // MetaMask can return chainId as hex string, number, or decimal string
+      let chainIdInt: number
+      if (typeof chainIdRaw === 'string' && chainIdRaw.startsWith('0x')) {
+        chainIdInt = parseInt(chainIdRaw, 16)
+      } else {
+        chainIdInt = Number(chainIdRaw)
+      }
       
-      console.log('[v0] Arc connect - chainId from MetaMask:', chainId, 'parsed int:', chainIdInt, 'expected:', ARC_TESTNET.chainIdHex, ARC_TESTNET.chainId)
-      
-      let onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
+      let onCorrectNetwork = chainIdInt === ARC_TESTNET.chainId
       
       // If not on correct network, prompt to switch
       if (!onCorrectNetwork) {
@@ -419,13 +423,14 @@ export function useWallet() {
 
         // Listen for chain changes
         provider.on('chainChanged', (chainId: unknown) => {
-          const chainIdStr = chainId as string
-          const normalizedChainId = chainIdStr.toLowerCase()
-          const expectedChainId = ARC_TESTNET.chainIdHex.toLowerCase()
-          const chainIdInt = parseInt(chainIdStr, 16)
-          const correct = normalizedChainId === expectedChainId || chainIdInt === ARC_TESTNET.chainId
-          
-          console.log('[v0] Chain changed:', chainIdStr, 'int:', chainIdInt, 'expected:', expectedChainId, ARC_TESTNET.chainId, 'correct:', correct)
+          // Handle various chainId formats from MetaMask
+          let chainIdInt: number
+          if (typeof chainId === 'string' && chainId.startsWith('0x')) {
+            chainIdInt = parseInt(chainId, 16)
+          } else {
+            chainIdInt = Number(chainId)
+          }
+          const correct = chainIdInt === ARC_TESTNET.chainId
           
           setIsCorrectNetwork(correct)
           setDualWallet(prev => ({
@@ -702,9 +707,15 @@ export function useWallet() {
           const accounts = await ethereum.request({ method: 'eth_accounts' }) as string[]
           if (accounts?.length > 0) {
             const address = accounts[0]
-            const chainId = await ethereum.request({ method: 'eth_chainId' }) as string
-            const chainIdInt = parseInt(chainId, 16)
-            const onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
+            const chainIdRaw = await ethereum.request({ method: 'eth_chainId' }) as string
+            // Handle various chainId formats from MetaMask
+            let chainIdInt: number
+            if (typeof chainIdRaw === 'string' && chainIdRaw.startsWith('0x')) {
+              chainIdInt = parseInt(chainIdRaw, 16)
+            } else {
+              chainIdInt = Number(chainIdRaw)
+            }
+            const onCorrectNetwork = chainIdInt === ARC_TESTNET.chainId
             
             // Fetch real balances from APIs
             let usdcBalance = 0

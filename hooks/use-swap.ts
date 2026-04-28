@@ -18,8 +18,8 @@ const getEVMProvider = (): EVMProvider | null => {
   return null
 }
 
-// USDC has 6 decimals (native currency on Arc)
-const USDC_DECIMALS = 6
+// USDC has 18 decimals as native currency on Arc (like ETH)
+const USDC_DECIMALS = 18
 
 // Swap treasury address - receives USDC for silver swaps
 // In production, this would be a proper swap contract

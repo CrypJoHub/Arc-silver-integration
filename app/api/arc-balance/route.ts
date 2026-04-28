@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
       throw new Error(data.error.message || 'RPC error')
     }
 
-    // Parse the hex balance - USDC has 6 decimals on Arc
+    // Parse the hex balance - USDC uses 18 decimals as native gas on Arc
     const balanceHex = data.result || '0x0'
     
     // Handle edge cases in balance parsing
@@ -49,7 +49,8 @@ export async function GET(request: NextRequest) {
       balanceWei = BigInt(0)
     }
     
-    const balanceUsdc = Number(balanceWei) / 1e6
+    // Arc uses 18 decimals for native USDC (like ETH)
+    const balanceUsdc = Number(balanceWei) / 1e18
 
     return NextResponse.json({
       success: true,
