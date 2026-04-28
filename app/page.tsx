@@ -32,11 +32,11 @@ export default function ArcSilverApp() {
   const swap = useSwap()
   const vaultStats = useVaultStats()
 
-  // Determine if on correct network (Arc Testnet)
+  // Determine if on correct network (Arc Testnet) - use the hook's tracked state
   const isCorrectNetwork = !wallet.wallet.connected || 
     wallet.wallet.chain === 'solana' || 
-    (typeof window !== 'undefined' && 
-     (window as { ethereum?: { chainId?: string } }).ethereum?.chainId === ARC_TESTNET.chainIdHex)
+    wallet.dualWallet.arc.isCorrectNetwork ||
+    wallet.isCorrectNetwork
 
   return (
     <div className="min-h-screen bg-gray-50">

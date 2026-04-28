@@ -94,10 +94,18 @@ export function useWallet() {
     
     try {
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
-      // Normalize chain ID comparison - MetaMask may return lowercase or different format
+      // Normalize chain ID comparison - handle different formats
+      // MetaMask returns hex string, could be with or without 0x prefix
       const normalizedChainId = chainId.toLowerCase()
       const expectedChainId = ARC_TESTNET.chainIdHex.toLowerCase()
-      const correct = normalizedChainId === expectedChainId
+      
+      // Also compare as integers to handle format differences
+      const currentChainInt = parseInt(chainId, 16)
+      const expectedChainInt = ARC_TESTNET.chainId
+      
+      const correct = normalizedChainId === expectedChainId || currentChainInt === expectedChainInt
+      
+
       
       setIsCorrectNetwork(correct)
       setDualWallet(prev => ({
@@ -330,7 +338,8 @@ export function useWallet() {
 
       // Check current network - normalize for case-insensitive comparison
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
-      let onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase()
+      const chainIdInt = parseInt(chainId, 16)
+      let onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
       
       // If not on correct network, prompt to switch
       if (!onCorrectNetwork) {
@@ -397,9 +406,12 @@ export function useWallet() {
 
         // Listen for chain changes
         provider.on('chainChanged', (chainId: unknown) => {
-          const normalizedChainId = (chainId as string).toLowerCase()
+          const chainIdStr = chainId as string
+          const normalizedChainId = chainIdStr.toLowerCase()
           const expectedChainId = ARC_TESTNET.chainIdHex.toLowerCase()
-          const correct = normalizedChainId === expectedChainId
+          const chainIdInt = parseInt(chainIdStr, 16)
+          const correct = normalizedChainId === expectedChainId || chainIdInt === ARC_TESTNET.chainId
+          
           setIsCorrectNetwork(correct)
           setDualWallet(prev => ({
             ...prev,

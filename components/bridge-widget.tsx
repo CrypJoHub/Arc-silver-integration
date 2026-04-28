@@ -166,6 +166,19 @@ export function BridgeWidget({
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
+        {/* Devnet Notice */}
+        <div className="rounded-lg border border-blue-500/30 bg-blue-50 p-3">
+          <div className="flex items-start gap-2">
+            <Shield className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="font-mono text-xs font-medium text-blue-800">Devnet Demo</p>
+              <p className="font-mono text-[10px] text-blue-700 mt-0.5">
+                This bridge uses Solana Devnet. Phantom may show a warning about sending to an unknown address - this is expected for demo purposes. Only use testnet/devnet funds.
+              </p>
+            </div>
+          </div>
+        </div>
+        
         {/* Connection Required Alert */}
         {!bothWalletsConnected && (
           <div className="rounded-lg border border-amber-500/30 bg-amber-50 p-4">
