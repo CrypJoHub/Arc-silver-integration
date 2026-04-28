@@ -337,6 +337,8 @@ export function useWallet() {
       const chainId = await provider.request({ method: 'eth_chainId' }) as string
       const chainIdInt = parseInt(chainId, 16)
       
+      console.log('[v0] Arc connect - chainId from MetaMask:', chainId, 'parsed int:', chainIdInt, 'expected:', ARC_TESTNET.chainIdHex, ARC_TESTNET.chainId)
+      
       let onCorrectNetwork = chainId.toLowerCase() === ARC_TESTNET.chainIdHex.toLowerCase() || chainIdInt === ARC_TESTNET.chainId
       
       // If not on correct network, prompt to switch
@@ -422,6 +424,8 @@ export function useWallet() {
           const expectedChainId = ARC_TESTNET.chainIdHex.toLowerCase()
           const chainIdInt = parseInt(chainIdStr, 16)
           const correct = normalizedChainId === expectedChainId || chainIdInt === ARC_TESTNET.chainId
+          
+          console.log('[v0] Chain changed:', chainIdStr, 'int:', chainIdInt, 'expected:', expectedChainId, ARC_TESTNET.chainId, 'correct:', correct)
           
           setIsCorrectNetwork(correct)
           setDualWallet(prev => ({

@@ -117,7 +117,7 @@ export const USDC_ABI = [
  */
 export const ARC_TESTNET = {
   chainId: 5042002,
-  chainIdHex: '0x4CE0D2',
+  chainIdHex: '0x4ce0d2',
   name: 'Arc Testnet',
   rpcUrl: 'https://rpc.testnet.arc.network',
   rpcUrlAlternatives: [
@@ -147,7 +147,7 @@ export const ARC_TESTNET = {
 
 export const ARC_MAINNET = {
   chainId: 5042001,
-  chainIdHex: '0x4CE0D1',
+  chainIdHex: '0x4ce0d1',
   name: 'Arc',
   rpcUrl: 'https://rpc.arc.network',
   wsUrl: 'wss://ws.arc.network',
