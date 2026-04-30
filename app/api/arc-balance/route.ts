@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
 
   try {
     // Fetch native USDC balance directly from Arc Testnet RPC
+    // Use cache: 'no-store' to always get fresh balance
     const response = await fetch(ARC_TESTNET.rpcUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -24,8 +25,9 @@ export async function GET(request: NextRequest) {
         jsonrpc: '2.0',
         method: 'eth_getBalance',
         params: [address, 'latest'],
-        id: 1,
+        id: Date.now(), // Unique ID to prevent any caching
       }),
+      cache: 'no-store',
     })
 
     if (!response.ok) {
@@ -59,6 +61,10 @@ export async function GET(request: NextRequest) {
       balanceUsdc,
       network: 'Arc Testnet',
       chainId: ARC_TESTNET.chainId,
+    }, {
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      }
     })
   } catch (error) {
     console.error('Arc balance fetch error:', error)
@@ -66,6 +72,11 @@ export async function GET(request: NextRequest) {
       success: false,
       error: error instanceof Error ? error.message : 'Failed to fetch balance',
       balanceUsdc: 0,
-    }, { status: 500 })
+    }, { 
+      status: 500,
+      headers: {
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+      }
+    })
   }
 }

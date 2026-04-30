@@ -606,10 +606,14 @@ export function useWallet() {
     // Refresh Arc balances - use APIs for accurate balance from Arc RPC
     if (dualWallet.arc.connected && dualWallet.arc.address) {
       try {
-        // Fetch USDC (native) balance from Arc RPC
+        // Add a small delay to ensure the transaction is confirmed on chain
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        
+        // Use cache-busting timestamp to get fresh balance
+        const timestamp = Date.now()
         const [usdcResponse, silverResponse] = await Promise.all([
-          fetch(`/api/arc-balance?address=${dualWallet.arc.address}`),
-          fetch(`/api/swap?address=${dualWallet.arc.address}`),
+          fetch(`/api/arc-balance?address=${dualWallet.arc.address}&t=${timestamp}`, { cache: 'no-store' }),
+          fetch(`/api/swap?address=${dualWallet.arc.address}&t=${timestamp}`, { cache: 'no-store' }),
         ])
         
         const usdcData = await usdcResponse.json()
