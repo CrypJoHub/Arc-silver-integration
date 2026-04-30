@@ -62,11 +62,11 @@ export async function GET(request: NextRequest) {
   })
 }
 
-// POST endpoint to process swap and credit silver
+// POST endpoint to process swap (buy or sell silver)
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { txHash, walletAddress, usdcAmount, silverAmount, pricePerGram } = body
+    const { txHash, walletAddress, usdcAmount, silverAmount, pricePerGram, direction = 'buy' } = body
 
     if (!txHash || !walletAddress || !usdcAmount || !silverAmount) {
       return NextResponse.json({ 
@@ -85,10 +85,24 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    // Credit silver balance
     const normalizedAddress = walletAddress.toLowerCase()
     const currentBalance = silverBalances.get(normalizedAddress) || 0
-    const newBalance = currentBalance + silverAmount
+    let newBalance: number
+
+    if (direction === 'buy') {
+      // Buy silver with USDC - credit silver balance
+      newBalance = currentBalance + silverAmount
+    } else {
+      // Sell silver for USDC - deduct silver balance
+      if (currentBalance < silverAmount) {
+        return NextResponse.json({ 
+          success: false, 
+          error: `Insufficient silver balance. Have ${currentBalance.toFixed(4)}g, need ${silverAmount.toFixed(4)}g` 
+        }, { status: 400 })
+      }
+      newBalance = currentBalance - silverAmount
+    }
+    
     silverBalances.set(normalizedAddress, newBalance)
 
     return NextResponse.json({
@@ -98,6 +112,7 @@ export async function POST(request: NextRequest) {
       usdcAmount,
       silverAmount,
       pricePerGram,
+      direction,
       newSilverBalance: newBalance,
     })
   } catch (error) {

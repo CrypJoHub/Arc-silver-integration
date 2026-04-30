@@ -38,7 +38,8 @@ export function useSwap() {
 
   const executeSwap = useCallback(async (
     usdcAmount: number,
-    pricePerGram: number
+    pricePerGram: number,
+    direction: 'buy' | 'sell' = 'buy'
   ): Promise<SwapTransaction> => {
     const silverAmount = calculateSilverAmount(usdcAmount, pricePerGram)
     
@@ -81,21 +82,37 @@ export function useSwap() {
         throw new Error('Please switch to Arc Testnet in MetaMask before swapping')
       }
       
-      // Convert USDC amount to smallest unit (18 decimals)
-      // USDC is the NATIVE currency on Arc, so we send it like ETH
-      const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
-      const valueHex = '0x' + usdcAmountWei.toString(16)
+      let txHash: string
       
-      // Send native USDC transfer (like ETH on Ethereum)
-      // On Arc, USDC is the native gas token
-      const txHash = await ethereum.request({
-        method: 'eth_sendTransaction',
-        params: [{
-          from: ethereum.selectedAddress,
-          to: SWAP_TREASURY,
-          value: valueHex,
-        }],
-      }) as string
+      if (direction === 'buy') {
+        // Buy silver with USDC - send USDC to treasury
+        const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
+        const valueHex = '0x' + usdcAmountWei.toString(16)
+        
+        txHash = await ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: ethereum.selectedAddress,
+            to: SWAP_TREASURY,
+            value: valueHex,
+          }],
+        }) as string
+      } else {
+        // Sell silver for USDC - this is handled by the API
+        // We send a minimal transaction to confirm the swap intent
+        // The API will deduct silver and credit USDC
+        const minTxValue = BigInt(1) // Minimal wei to confirm intent
+        const valueHex = '0x' + minTxValue.toString(16)
+        
+        txHash = await ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: ethereum.selectedAddress,
+            to: SWAP_TREASURY,
+            value: valueHex,
+          }],
+        }) as string
+      }
       
       setAwaitingApproval(false)
       setIsLoading(true)
@@ -121,7 +138,7 @@ export function useSwap() {
         attempts++
       }
       
-      // Call swap API to credit silver balance
+      // Call swap API to handle balance changes
       const swapResponse = await fetch('/api/swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -131,13 +148,14 @@ export function useSwap() {
           usdcAmount,
           silverAmount,
           pricePerGram,
+          direction, // Pass direction to API
         }),
       })
       
       const swapResult = await swapResponse.json()
       
       if (!swapResult.success) {
-        throw new Error(swapResult.error || 'Failed to credit silver')
+        throw new Error(swapResult.error || 'Failed to process swap')
       }
       
       const completedSwap: SwapTransaction = {

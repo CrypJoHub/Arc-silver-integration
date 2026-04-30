@@ -20,7 +20,7 @@ interface SwapWidgetProps {
   awaitingApproval?: boolean
   currentSwap: SwapTransaction | null
   onCalculateSilver: (usdcAmount: number, pricePerGram: number) => number
-  onExecuteSwap: (usdcAmount: number, pricePerGram: number) => Promise<SwapTransaction>
+  onExecuteSwap: (usdcAmount: number, pricePerGram: number, direction: 'buy' | 'sell') => Promise<SwapTransaction>
   onClearSwap: () => void
   onUpdateBalance: (usdc?: number, silver?: number) => void
   onRefreshBalances?: () => Promise<void>
@@ -100,17 +100,34 @@ export function SwapWidget({
   const handleSwap = async () => {
     if (!wallet.connected || wallet.chain !== 'arc') return
 
-    const numUsdc = parseFloat(usdcAmount)
-    if (isNaN(numUsdc) || numUsdc <= 0) return
+    if (direction === 'buy') {
+      const numUsdc = parseFloat(usdcAmount)
+      if (isNaN(numUsdc) || numUsdc <= 0) return
 
-    try {
-      await onExecuteSwap(numUsdc, pricePerGram)
-      // Refresh balances after successful swap to get updated USDC and silver
-      if (onRefreshBalances) {
-        await onRefreshBalances()
+      try {
+        await onExecuteSwap(numUsdc, pricePerGram, 'buy')
+        if (onRefreshBalances) {
+          await onRefreshBalances()
+        }
+      } catch {
+        // Swap failed - error handled in hook
       }
-    } catch {
-      // Swap failed - error handled in hook
+    } else {
+      // Sell silver for USDC
+      const numSilver = parseFloat(silverAmount)
+      if (isNaN(numSilver) || numSilver <= 0) return
+
+      // Calculate USDC amount from silver
+      const numUsdc = numSilver * pricePerGram
+
+      try {
+        await onExecuteSwap(numUsdc, pricePerGram, 'sell')
+        if (onRefreshBalances) {
+          await onRefreshBalances()
+        }
+      } catch {
+        // Swap failed - error handled in hook
+      }
     }
   }
 
