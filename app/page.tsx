@@ -246,15 +246,16 @@ export default function ArcSilverApp() {
             </div>
             
             {/* X (Twitter) Button */}
-            <div className="mt-4 flex justify-center">
+            <div className="mt-4 flex justify-center" suppressHydrationWarning>
               <a 
                 href="https://x.com/gregory_festus" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="flex items-center justify-center h-6 w-6 rounded-full bg-gray-900 hover:bg-gray-700 transition-colors"
                 aria-label="Follow on X"
+                suppressHydrationWarning
               >
-                <svg className="h-3 w-3 text-white" viewBox="0 0 24 24" fill="currentColor">
+                <svg className="h-3 w-3 text-white" viewBox="0 0 24 24" fill="currentColor" suppressHydrationWarning>
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                 </svg>
               </a>
