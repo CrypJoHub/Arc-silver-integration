@@ -228,19 +228,7 @@ export default function ArcSilverApp() {
                 <a href="https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/PDFs/ChainSecurity_Circle_CCTP_V2_audit%20(1).pdf" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Audit</a>
               </div>
 
-              <div className="flex items-center gap-3" suppressHydrationWarning>
-                <a 
-                  href="https://x.com/gregory_festus" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center h-9 w-9 rounded-full bg-gray-900 hover:bg-gray-700 transition-colors"
-                  aria-label="Follow on X"
-                  suppressHydrationWarning
-                >
-                  <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                  </svg>
-                </a>
+              <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2 rounded-full bg-gray-100 border border-gray-200 px-4 py-2">
                   <div className="h-4 w-4 rounded-full bg-gradient-to-br from-[#9945FF] to-[#14F195]" />
                   <span className="text-xs text-gray-700">Solana</span>
@@ -255,6 +243,21 @@ export default function ArcSilverApp() {
             <div className="mt-8 text-center font-mono text-[10px] uppercase tracking-widest text-gray-400">
               <p>Powered by Circle CCTP / Arc Network</p>
               <p className="mt-1">Architects Program Level 5 Submission</p>
+            </div>
+            
+            {/* X (Twitter) Button */}
+            <div className="mt-6 flex justify-center">
+              <a 
+                href="https://x.com/gregory_festus" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="flex items-center justify-center h-10 w-10 rounded-full bg-gray-900 hover:bg-gray-700 transition-colors"
+                aria-label="Follow on X"
+              >
+                <svg className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
             </div>
           </footer>
         </main>
