@@ -52,7 +52,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased bg-gray-50`}>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-gray-50`}>
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
