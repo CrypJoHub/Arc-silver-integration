@@ -206,8 +206,8 @@ export default function ArcSilverApp() {
           </section>
 
           {/* Footer */}
-          <footer className="border-t border-gray-200 pt-8 pb-12 bg-white rounded-t-2xl mt-8">
-            <div className="flex flex-col items-center justify-between gap-6 sm:flex-row px-6">
+          <footer className="border-t border-gray-200 pt-8 pb-12 bg-white rounded-t-2xl mt-8" suppressHydrationWarning>
+            <div className="flex flex-col items-center justify-between gap-6 sm:flex-row px-6" suppressHydrationWarning>
               <div className="flex items-center gap-2">
                 <Image
                   src="/images/arc-logo.jpeg"
@@ -228,13 +228,14 @@ export default function ArcSilverApp() {
                 <a href="https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/PDFs/ChainSecurity_Circle_CCTP_V2_audit%20(1).pdf" target="_blank" rel="noopener noreferrer" className="font-mono text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Audit</a>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3" suppressHydrationWarning>
                 <a 
                   href="https://x.com/gregory_festus" 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="flex items-center justify-center h-9 w-9 rounded-full bg-gray-900 hover:bg-gray-700 transition-colors"
                   aria-label="Follow on X"
+                  suppressHydrationWarning
                 >
                   <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
