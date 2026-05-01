@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ARC_TESTNET } from '@/lib/contracts'
-
-// In-memory silver balance tracking (in production, use a database)
-// Maps Arc address to silver balance in grams
-const silverBalances = new Map<string, number>()
+import { createClient } from '@/lib/supabase/server'
 
 // Verify a transaction on Arc Testnet
 async function verifyArcTransaction(txHash: string, expectedFrom: string): Promise<boolean> {
@@ -53,13 +50,36 @@ export async function GET(request: NextRequest) {
   }
 
   const normalizedAddress = address.toLowerCase()
-  const silverBalance = silverBalances.get(normalizedAddress) || 0
+  
+  try {
+    const supabase = await createClient()
+    
+    const { data, error } = await supabase
+      .from('silver_balances')
+      .select('balance')
+      .eq('wallet_address', normalizedAddress)
+      .single()
+    
+    if (error && error.code !== 'PGRST116') {
+      // PGRST116 is "no rows returned" - that's OK, balance is 0
+      console.error('Supabase error:', error)
+    }
+    
+    const silverBalance = data?.balance ? parseFloat(data.balance) : 0
 
-  return NextResponse.json({
-    success: true,
-    address,
-    silverBalance,
-  })
+    return NextResponse.json({
+      success: true,
+      address,
+      silverBalance,
+    })
+  } catch (error) {
+    console.error('Error fetching silver balance:', error)
+    return NextResponse.json({
+      success: true,
+      address,
+      silverBalance: 0,
+    })
+  }
 }
 
 // POST endpoint to process swap (buy or sell silver)
@@ -86,7 +106,16 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedAddress = walletAddress.toLowerCase()
-    const currentBalance = silverBalances.get(normalizedAddress) || 0
+    const supabase = await createClient()
+    
+    // Get current balance
+    const { data: existingData } = await supabase
+      .from('silver_balances')
+      .select('balance')
+      .eq('wallet_address', normalizedAddress)
+      .single()
+    
+    const currentBalance = existingData?.balance ? parseFloat(existingData.balance) : 0
     let newBalance: number
 
     if (direction === 'buy') {
@@ -103,7 +132,23 @@ export async function POST(request: NextRequest) {
       newBalance = currentBalance - silverAmount
     }
     
-    silverBalances.set(normalizedAddress, newBalance)
+    // Upsert the balance
+    const { error: upsertError } = await supabase
+      .from('silver_balances')
+      .upsert({
+        wallet_address: normalizedAddress,
+        balance: newBalance,
+      }, {
+        onConflict: 'wallet_address',
+      })
+    
+    if (upsertError) {
+      console.error('Supabase upsert error:', upsertError)
+      return NextResponse.json({
+        success: false,
+        error: 'Failed to update balance',
+      }, { status: 500 })
+    }
 
     return NextResponse.json({
       success: true,
