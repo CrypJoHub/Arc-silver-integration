@@ -70,21 +70,33 @@ export function useWallet() {
 
   // Check if Phantom is installed
   const getPhantomProvider = useCallback((): PhantomProvider | null => {
-    if (typeof window !== 'undefined') {
-      const provider = (window as unknown as { solana?: { isPhantom?: boolean } }).solana
+    if (typeof window === 'undefined') return null
+    
+    try {
+      // Safely access window.solana - some extensions may cause issues
+      const win = window as unknown as { solana?: { isPhantom?: boolean } }
+      const provider = win.solana
       if (provider?.isPhantom) {
         return provider as unknown as PhantomProvider
       }
+    } catch {
+      // Extension conflict or other error accessing solana
     }
     return null
   }, [])
 
   // Check if MetaMask/EVM wallet is installed
   const getEVMProvider = useCallback((): EVMProvider | null => {
-    if (typeof window !== 'undefined') {
-      return (window as unknown as { ethereum?: EVMProvider }).ethereum || null
+    if (typeof window === 'undefined') return null
+    
+    try {
+      // Safely access window.ethereum - some extensions may cause issues
+      const win = window as unknown as { ethereum?: EVMProvider }
+      return win.ethereum || null
+    } catch {
+      // Extension conflict or other error accessing ethereum
+      return null
     }
-    return null
   }, [])
 
   // Check current chain
