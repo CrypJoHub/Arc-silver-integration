@@ -105,8 +105,9 @@ export function SwapWidget({
       if (isNaN(numUsdc) || numUsdc <= 0) return
 
       try {
-        await onExecuteSwap(numUsdc, pricePerGram, 'buy')
-        if (onRefreshBalances) {
+        const result = await onExecuteSwap(numUsdc, pricePerGram, 'buy')
+        // Only refresh if swap completed successfully
+        if (result.status === 'completed' && onRefreshBalances) {
           await onRefreshBalances()
         }
       } catch {
@@ -121,8 +122,9 @@ export function SwapWidget({
       const numUsdc = numSilver * pricePerGram
 
       try {
-        await onExecuteSwap(numUsdc, pricePerGram, 'sell')
-        if (onRefreshBalances) {
+        const result = await onExecuteSwap(numUsdc, pricePerGram, 'sell')
+        // Only refresh if swap completed successfully
+        if (result.status === 'completed' && onRefreshBalances) {
           await onRefreshBalances()
         }
       } catch {
