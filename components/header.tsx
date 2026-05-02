@@ -85,44 +85,44 @@ export function Header({
     : `https://testnet.arcscan.app/address/${wallet.address}`
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white/95 backdrop-blur-md safe-area-top">
       {/* Network Warning Banner */}
       {wallet.connected && !isCorrectNetwork && wallet.chain === 'arc' && (
-        <div className="bg-destructive/10 border-b border-destructive/20 px-4 py-2">
-          <div className="mx-auto max-w-7xl flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-sm text-destructive">
-              <AlertTriangle className="h-4 w-4" />
-              <span>Wrong network detected. Please switch to Arc Testnet.</span>
+        <div className="bg-destructive/10 border-b border-destructive/20 px-3 sm:px-4 py-2">
+          <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 text-xs sm:text-sm text-destructive">
+              <AlertTriangle className="h-3.5 sm:h-4 w-3.5 sm:w-4 flex-shrink-0" />
+              <span>Wrong network. Switch to Arc Testnet.</span>
             </div>
             <button 
               type="button"
               onClick={handleSwitchNetwork}
               disabled={isSwitching}
-              className="inline-flex items-center gap-2 rounded-md bg-destructive px-3 py-1.5 font-mono text-xs uppercase tracking-wide text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 sm:gap-2 rounded-md bg-destructive px-2.5 sm:px-3 py-1 sm:py-1.5 font-mono text-[10px] sm:text-xs uppercase tracking-wide text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50 whitespace-nowrap"
             >
               {isSwitching ? (
                 <RefreshCw className="h-3 w-3 animate-spin" />
               ) : (
                 <RefreshCw className="h-3 w-3" />
               )}
-              Switch to Arc Testnet
+              <span className="hidden xs:inline">Switch to</span> Arc Testnet
             </button>
           </div>
         </div>
       )}
 
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-14 sm:h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <Image
             src="/images/arc-logo.jpeg"
             alt="Arc"
             width={120}
             height={40}
-            className="h-10 w-auto object-contain"
+            className="h-8 sm:h-10 w-auto object-contain"
             priority
           />
-          <span className="font-mono text-[10px] uppercase tracking-widest text-gray-500 hidden sm:block">
+          <span className="font-mono text-[8px] sm:text-[10px] uppercase tracking-widest text-gray-500 hidden xs:block">
             Silver
           </span>
         </Link>
