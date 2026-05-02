@@ -98,10 +98,10 @@ export function BridgeWidget({
       // The bridge hook will:
       // 1. Send SOL on Solana Devnet
       // 2. Call the bridge API to send real USDC on Arc Testnet
-      await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
+      const result = await onInitiateBridge(quote.inputAmount, sourceAddress, targetAddress)
       
-      // Refresh balances after bridge completes (both Solana and Arc)
-      if (onRefreshBalances) {
+      // Only refresh balances if bridge completed successfully
+      if (result.status === 'completed' && onRefreshBalances) {
         await onRefreshBalances()
       }
       

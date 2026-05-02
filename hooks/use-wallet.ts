@@ -614,18 +614,23 @@ export function useWallet() {
   // Refresh all balances from chain
   const refreshBalances = useCallback(async () => {
     const phantom = getPhantomProvider()
+    const ethereum = getEVMProvider()
+
+    // Get current addresses from providers directly to avoid stale state
+    const arcAddress = ethereum?.selectedAddress || dualWallet.arc.address
+    const solanaAddress = phantom?.publicKey?.toBase58() || dualWallet.solana.address
 
     // Refresh Arc balances - use APIs for accurate balance from Arc RPC
-    if (dualWallet.arc.connected && dualWallet.arc.address) {
+    if (arcAddress) {
       try {
         // Add a small delay to ensure the transaction is confirmed on chain
-        await new Promise(resolve => setTimeout(resolve, 1000))
+        await new Promise(resolve => setTimeout(resolve, 1500))
         
         // Use cache-busting timestamp to get fresh balance
         const timestamp = Date.now()
         const [usdcResponse, silverResponse] = await Promise.all([
-          fetch(`/api/arc-balance?address=${dualWallet.arc.address}&t=${timestamp}`, { cache: 'no-store' }),
-          fetch(`/api/swap?address=${dualWallet.arc.address}&t=${timestamp}`, { cache: 'no-store' }),
+          fetch(`/api/arc-balance?address=${arcAddress}&t=${timestamp}`, { cache: 'no-store' }),
+          fetch(`/api/swap?address=${arcAddress}&t=${timestamp}`, { cache: 'no-store' }),
         ])
         
         const usdcData = await usdcResponse.json()
@@ -638,16 +643,14 @@ export function useWallet() {
           ...prev,
           arc: { ...prev.arc, balance: { usdc: usdcBalance, silver: silverBalance } }
         }))
-        if (wallet.chain === 'arc') {
-          setWallet(prev => ({ ...prev, balance: { usdc: usdcBalance, silver: silverBalance } }))
-        }
+        setWallet(prev => prev.chain === 'arc' ? { ...prev, balance: { usdc: usdcBalance, silver: silverBalance } } : prev)
       } catch {
         // Failed to fetch Arc balance
       }
     }
 
-    // Refresh Solana balances
-    if (phantom?.isConnected && dualWallet.solana.connected && dualWallet.solana.address) {
+    // Refresh Solana balances - use address from provider to avoid stale state
+    if (phantom?.isConnected && solanaAddress) {
       let usdcBalance = 0
       let solBalance = 0
       
@@ -660,7 +663,7 @@ export function useWallet() {
             jsonrpc: '2.0',
             id: 1,
             method: 'getBalance',
-            params: [dualWallet.solana.address],
+            params: [solanaAddress],
           }),
         })
         const balanceData = await balanceResponse.json()
@@ -679,7 +682,7 @@ export function useWallet() {
             id: 1,
             method: 'getTokenAccountsByOwner',
             params: [
-              dualWallet.solana.address,
+              solanaAddress,
               { mint: '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU' },
               { encoding: 'jsonParsed' }
             ],
