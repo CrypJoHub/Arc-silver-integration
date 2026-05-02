@@ -113,6 +113,9 @@
 }
 
 @theme inline {
+  /* Custom breakpoint for extra small devices */
+  --breakpoint-xs: 475px;
+  
   --font-sans: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
   --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
   --color-background: var(--background);
@@ -156,14 +159,122 @@
 }
 
 @layer base {
+  /* Box-sizing reset for all browsers */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   * {
     @apply border-border outline-ring/50;
+    /* Prevent text selection flickering on touch devices */
+    -webkit-tap-highlight-color: transparent;
   }
+
+  /* Root element optimizations */
+  html {
+    /* Smooth scrolling with reduced motion preference */
+    scroll-behavior: smooth;
+    /* Prevent font size inflation on mobile */
+    -webkit-text-size-adjust: 100%;
+    -moz-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Better touch scrolling on iOS */
+    -webkit-overflow-scrolling: touch;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
   body {
     @apply text-foreground;
     font-feature-settings: "liga" 1, "calt" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* Prevent horizontal overflow */
+    overflow-x: hidden;
+    /* Minimum height for full viewport */
+    min-height: 100vh;
+    min-height: 100dvh; /* Dynamic viewport height for mobile */
+    /* Safe area insets for notched devices */
+    padding-top: env(safe-area-inset-top);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+  }
+
+  /* Improved focus styles for accessibility */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Remove default button styles on iOS */
+  button,
+  [type="button"],
+  [type="submit"],
+  [type="reset"] {
+    -webkit-appearance: button;
+    appearance: button;
+  }
+
+  /* Prevent zoom on input focus on iOS (16px minimum) */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+
+  @media (min-width: 768px) {
+    input,
+    select,
+    textarea {
+      font-size: inherit;
+    }
+  }
+
+  /* Better image handling */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Remove built-in form typography */
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  /* Anchor tag improvements */
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  /* Table improvements */
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
   }
 }
 
@@ -335,4 +446,154 @@
 .btn-accent:hover {
   background: oklch(0.75 0.20 145);
   box-shadow: 0 4px 12px oklch(0.80 0.22 145 / 0.3);
+}
+
+/* ===== RESPONSIVE UTILITIES ===== */
+
+/* Touch-friendly tap targets (44x44 minimum) */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  button,
+  a,
+  [role="button"] {
+    min-height: 44px;
+  }
+}
+
+/* Container queries fallback */
+@supports not (container-type: inline-size) {
+  .container-query-fallback {
+    /* Fallback styles for browsers without container queries */
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  :root {
+    --border: oklch(0.5 0 0);
+  }
+  
+  .glass-card,
+  .glass-card-strong {
+    border-width: 2px;
+  }
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  
+  body {
+    background: white !important;
+  }
+  
+  .glass-card,
+  .glass-card-strong {
+    box-shadow: none;
+    border: 1px solid #000;
+  }
+}
+
+/* Safe area padding for notched devices */
+.safe-area-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.safe-area-left {
+  padding-left: env(safe-area-inset-left);
+}
+
+.safe-area-right {
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Landscape orientation adjustments */
+@media (orientation: landscape) and (max-height: 500px) {
+  .landscape-compact {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Firefox-specific scrollbar */
+@supports (scrollbar-width: thin) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.80 0.005 250) oklch(0.96 0.005 250);
+  }
+}
+
+/* Fallback colors for browsers without oklch support */
+@supports not (color: oklch(0.5 0.1 0)) {
+  :root {
+    --background: #fafafa;
+    --foreground: #171717;
+    --card: #ffffff;
+    --card-foreground: #171717;
+    --primary: #171717;
+    --primary-foreground: #fafafa;
+    --secondary: #f5f5f5;
+    --secondary-foreground: #262626;
+    --muted: #f5f5f5;
+    --muted-foreground: #737373;
+    --accent: #a3e635;
+    --accent-foreground: #1a2e05;
+    --destructive: #dc2626;
+    --destructive-foreground: #fafafa;
+    --success: #84cc16;
+    --success-foreground: #1a2e05;
+    --border: #e5e5e5;
+    --input: #f5f5f5;
+    --ring: #171717;
+  }
+}
+
+/* Hover states only for devices that support hover */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift:hover {
+    transform: translateY(-2px);
+  }
+  
+  .hover-glow:hover {
+    box-shadow: 0 4px 16px oklch(0 0 0 / 0.12);
+  }
+}
+
+/* Disable hover effects on touch devices */
+@media (hover: none) {
+  .card-hover:hover {
+    transform: none;
+    box-shadow: inherit;
+  }
+}
+
+/* Better number input handling */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* iOS momentum scrolling for overflow areas */
+.scroll-touch {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevent pull-to-refresh on mobile */
+.no-pull-refresh {
+  overscroll-behavior-y: contain;
 }
