@@ -1,6 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ARC_TESTNET } from '@/lib/contracts'
-import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@supabase/supabase-js'
+
+// Create Supabase client for API routes
+function getSupabaseClient() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  
+  if (!supabaseUrl || !supabaseKey) {
+    return null
+  }
+  
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  })
+}
 
 // Verify a transaction on Arc Testnet
 async function verifyArcTransaction(txHash: string, expectedFrom: string): Promise<boolean> {
@@ -52,7 +69,15 @@ export async function GET(request: NextRequest) {
   const normalizedAddress = address.toLowerCase()
   
   try {
-    const supabase = await createClient()
+    const supabase = getSupabaseClient()
+    
+    if (!supabase) {
+      return NextResponse.json({
+        success: true,
+        address,
+        silverBalance: 0,
+      })
+    }
     
     const { data, error } = await supabase
       .from('silver_balances')
@@ -106,7 +131,22 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedAddress = walletAddress.toLowerCase()
-    const supabase = await createClient()
+    const supabase = getSupabaseClient()
+    
+    if (!supabase) {
+      // Return success but indicate balance not persisted
+      return NextResponse.json({
+        success: true,
+        txHash,
+        walletAddress,
+        usdcAmount,
+        silverAmount,
+        pricePerGram,
+        direction,
+        newSilverBalance: silverAmount,
+        warning: 'Database not configured - balance not persisted',
+      })
+    }
     
     // Get current balance
     const { data: existingData } = await supabase

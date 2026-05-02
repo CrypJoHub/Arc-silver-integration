@@ -705,14 +705,23 @@ export function useWallet() {
 
   // Check network on mount and periodically
   useEffect(() => {
-    checkNetwork()
+    // Delay initial check to let wallet extensions finish injecting
+    const timeout = setTimeout(() => {
+      checkNetwork()
+    }, 100)
     const interval = setInterval(checkNetwork, 5000)
-    return () => clearInterval(interval)
+    return () => {
+      clearTimeout(timeout)
+      clearInterval(interval)
+    }
   }, [checkNetwork])
 
   // Auto-reconnect on mount
   useEffect(() => {
     const autoConnect = async () => {
+      // Delay to let wallet extensions finish injecting their providers
+      await new Promise(resolve => setTimeout(resolve, 150))
+      
       // Try to reconnect both wallets if they were previously connected
       const ethereum = getEVMProvider()
       const phantom = getPhantomProvider()
