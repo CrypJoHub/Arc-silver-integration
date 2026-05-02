@@ -62,20 +62,16 @@ export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const address = searchParams.get('address')
 
-  console.log('[v0] Swap GET - address param:', address)
-
   if (!address) {
     return NextResponse.json({ error: 'Address required' }, { status: 400 })
   }
 
   const normalizedAddress = address.toLowerCase()
-  console.log('[v0] Swap GET - normalized address:', normalizedAddress)
   
   try {
     const supabase = getSupabaseClient()
     
     if (!supabase) {
-      console.log('[v0] Swap GET - Supabase not configured')
       return NextResponse.json({
         success: true,
         address,
@@ -83,14 +79,11 @@ export async function GET(request: NextRequest) {
       })
     }
     
-    console.log('[v0] Swap GET - querying Supabase for:', normalizedAddress)
     const { data, error } = await supabase
       .from('silver_balances')
       .select('balance')
       .eq('wallet_address', normalizedAddress)
       .single()
-    
-    console.log('[v0] Swap GET - Supabase result:', { data, error })
     
     if (error && error.code !== 'PGRST116') {
       // PGRST116 is "no rows returned" - that's OK, balance is 0
@@ -98,7 +91,6 @@ export async function GET(request: NextRequest) {
     }
     
     const silverBalance = data?.balance ? parseFloat(data.balance) : 0
-    console.log('[v0] Swap GET - returning silverBalance:', silverBalance)
 
     return NextResponse.json({
       success: true,

@@ -173,11 +173,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<BridgeRes
     const body: BridgeRequest = await request.json()
     const { solanaSignature, arcDestinationAddress, expectedSolAmount } = body
     
-    console.log('[v0] Bridge POST - received:', { solanaSignature, arcDestinationAddress, expectedSolAmount })
-    
     // Validate inputs
     if (!solanaSignature || !arcDestinationAddress || !expectedSolAmount) {
-      console.log('[v0] Bridge POST - missing required fields')
       return NextResponse.json(
         { success: false, error: 'Missing required fields' },
         { status: 400 }
@@ -186,7 +183,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<BridgeRes
     
     // Validate Arc address format
     if (!/^0x[a-fA-F0-9]{40}$/.test(arcDestinationAddress)) {
-      console.log('[v0] Bridge POST - invalid Arc address format')
       return NextResponse.json(
         { success: false, error: 'Invalid Arc destination address' },
         { status: 400 }
@@ -194,9 +190,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<BridgeRes
     }
     
     // Step 1: Verify the Solana transaction
-    console.log('[v0] Bridge POST - verifying Solana tx...')
     const verification = await verifySolanaTransaction(solanaSignature, expectedSolAmount)
-    console.log('[v0] Bridge POST - verification result:', verification)
     
     if (!verification.verified) {
       return NextResponse.json(
@@ -209,12 +203,9 @@ export async function POST(request: NextRequest): Promise<NextResponse<BridgeRes
     const solAmount = verification.actualAmount || expectedSolAmount
     const bridgeFeePercent = 0.003 // 0.3% bridge fee
     const usdcAmount = solAmount * SOL_TO_USDC_RATE * (1 - bridgeFeePercent)
-    console.log('[v0] Bridge POST - calculated USDC:', usdcAmount)
     
     // Step 3: Send USDC on Arc
-    console.log('[v0] Bridge POST - sending USDC on Arc...')
     const arcResult = await sendUsdcOnArc(arcDestinationAddress, usdcAmount)
-    console.log('[v0] Bridge POST - Arc result:', arcResult)
     
     if (!arcResult.success) {
       return NextResponse.json(
