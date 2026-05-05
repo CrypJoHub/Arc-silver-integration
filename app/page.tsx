@@ -24,6 +24,7 @@ import {
   ExternalLink
 } from 'lucide-react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ARC_TESTNET } from '@/lib/contracts'
 
@@ -260,7 +261,7 @@ export default function ArcSilverApp() {
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
-                <a href="https://docs.arc.network" target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] sm:text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Docs</a>
+                <Link href="/docs" className="font-mono text-[10px] sm:text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Docs</Link>
                 <a href="https://github.com/circlefin/arc-node" target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] sm:text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">GitHub</a>
                 <a href="https://docs.arc.network/arc/references/contract-addresses" target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] sm:text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Contracts</a>
                 <a href="https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/PDFs/ChainSecurity_Circle_CCTP_V2_audit%20(1).pdf" target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] sm:text-xs uppercase tracking-wide text-gray-500 hover:text-gray-900 transition-colors">Audit</a>
