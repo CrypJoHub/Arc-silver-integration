@@ -119,6 +119,21 @@ export function Header({
       handlePrivyConnect()
     }
   }, [privyAuthenticated, privyWallets, privyUser, wallet.connected, handlePrivyConnect])
+  
+  // Handle full disconnect - logout from Privy and disconnect wallet
+  const handleFullDisconnect = useCallback(async () => {
+    // First disconnect the wallet state
+    onDisconnect()
+    
+    // Then logout from Privy if authenticated
+    if (privyAuthenticated) {
+      try {
+        await privyLogout()
+      } catch (err) {
+        console.error('Failed to logout from Privy:', err)
+      }
+    }
+  }, [onDisconnect, privyAuthenticated, privyLogout])
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
@@ -358,7 +373,7 @@ export function Header({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem 
-                  onClick={onDisconnect}
+                  onClick={handleFullDisconnect}
                   className="cursor-pointer text-destructive focus:text-destructive"
                 >
                   <LogOut className="mr-2 h-4 w-4" />
