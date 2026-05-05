@@ -60,6 +60,10 @@ export function PrivyClientProvider({ children }: PrivyClientProviderProps) {
             createOnLogin: 'all-users',
           },
         },
+        // Solana cluster configuration - use devnet by default
+        solanaClusters: [
+          { name: 'devnet', rpcUrl: 'https://api.devnet.solana.com' },
+        ],
         // Chain configuration
         defaultChain: arcTestnet,
         supportedChains: [arcTestnet],
