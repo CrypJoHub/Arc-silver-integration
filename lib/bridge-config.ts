@@ -71,20 +71,20 @@ export const NETWORKS = {
   },
   arc: {
     testnet: {
-      chainId: 1270,
-      chainIdHex: '0x4F6',
+      chainId: 5042002,
+      chainIdHex: '0x4ce0d2',
       name: 'Arc Testnet',
-      rpcUrl: 'https://rpc-testnet.arc.network',
-      wsUrl: 'wss://ws-testnet.arc.network',
-      explorer: 'https://testnet.explorer.arc.network',
+      rpcUrl: 'https://rpc.testnet.arc.network',
+      wsUrl: 'wss://rpc.testnet.arc.network',
+      explorer: 'https://testnet.arcscan.app',
     },
     mainnet: {
-      chainId: 1271,
-      chainIdHex: '0x4F7',
+      chainId: 5042001,
+      chainIdHex: '0x4ce0d1',
       name: 'Arc',
       rpcUrl: 'https://rpc.arc.network',
       wsUrl: 'wss://ws.arc.network',
-      explorer: 'https://explorer.arc.network',
+      explorer: 'https://arcscan.app',
     },
   },
 }

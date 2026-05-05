@@ -5,19 +5,19 @@ import type { ReactNode } from 'react'
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID || ''
 
-// Arc Testnet chain configuration
+// Arc Testnet chain configuration (chainId: 5042002)
 const arcTestnet = {
-  id: 1637450,
+  id: 5042002,
   name: 'Arc Testnet',
   network: 'arc-testnet',
   nativeCurrency: {
     name: 'USDC',
     symbol: 'USDC',
-    decimals: 6,
+    decimals: 18,
   },
   rpcUrls: {
     default: {
-      http: ['https://rpc-testnet.arcnetwork.xyz'],
+      http: ['https://rpc.testnet.arc.network'],
     },
   },
   blockExplorers: {
