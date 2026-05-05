@@ -78,7 +78,7 @@ export function Header({
     
     // If already authenticated
     if (privyAuthenticated) {
-      // First check if there's an embedded wallet
+      // First check if there's an embedded wallet from Privy
       if (privyWallets.length > 0) {
         const privyWallet = privyWallets[0]
         if (privyWallet.address && onConnectPrivyWallet) {
@@ -87,16 +87,22 @@ export function Header({
         }
       }
       
-      // No embedded wallet - generate deterministic address from email
-      if (privyUser?.email?.address) {
+      // No embedded wallet available - generate deterministic address from user identifier
+      // This handles cases where embedded wallet iframe cannot load (CSP restrictions)
+      const userEmail = privyUser?.email?.address
+      const googleEmail = privyUser?.google?.email
+      const twitterUsername = privyUser?.twitter?.username
+      const identifier = userEmail || googleEmail || (twitterUsername ? `twitter:${twitterUsername}` : null)
+      
+      if (identifier) {
         isCreatingWalletRef.current = true
         try {
-          const address = await generateWalletFromEmail(privyUser.email.address)
+          const address = await generateWalletFromEmail(identifier)
           if (onConnectPrivyWallet) {
             await onConnectPrivyWallet(address)
           }
         } catch (err) {
-          console.error('Failed to generate wallet from email:', err)
+          console.error('Failed to generate wallet:', err)
         } finally {
           isCreatingWalletRef.current = false
         }
@@ -112,7 +118,7 @@ export function Header({
     if (privyAuthenticated && !wallet.connected && !isCreatingWalletRef.current) {
       handlePrivyConnect()
     }
-  }, [privyAuthenticated, privyUser, wallet.connected, handlePrivyConnect])
+  }, [privyAuthenticated, privyWallets, privyUser, wallet.connected, handlePrivyConnect])
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
