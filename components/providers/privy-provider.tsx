@@ -41,12 +41,6 @@ export function PrivyClientProvider({ children }: PrivyClientProviderProps) {
   return (
     <PrivyProvider
       appId={PRIVY_APP_ID}
-      onSuccess={(user) => {
-        // User successfully authenticated
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('privy-auth-success', { detail: { user } }))
-        }
-      }}
       config={{
         // Appearance settings
         appearance: {
@@ -59,25 +53,12 @@ export function PrivyClientProvider({ children }: PrivyClientProviderProps) {
         loginMethods: ['email', 'google', 'twitter'],
         // Embedded wallet configuration - create for all users on login
         embeddedWallets: {
-          ethereum: {
-            createOnLogin: 'all-users',
-          },
-          showWalletUIs: false, // Disable wallet UI to avoid iframe issues
+          createOnLogin: 'users-without-wallets',
+          requireUserPasswordOnCreate: false,
         },
         // Chain configuration
         defaultChain: arcTestnet,
         supportedChains: [arcTestnet],
-        // Disable Solana to avoid connector warnings
-        externalWallets: {
-          solana: {
-            connectors: () => [], // Empty array to disable Solana wallets
-          },
-        },
-        // Custom error handling
-        legal: {
-          termsAndConditionsUrl: undefined,
-          privacyPolicyUrl: undefined,
-        },
       }}
     >
       {children}
