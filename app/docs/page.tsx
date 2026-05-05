@@ -339,7 +339,7 @@ export default function DocsPage() {
                   </tr>
                   <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">Chain ID</td>
-                    <td className="px-6 py-4 font-mono text-gray-600">1637450</td>
+                    <td className="px-6 py-4 font-mono text-gray-600">5042002</td>
                   </tr>
                   <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">Backing</td>
