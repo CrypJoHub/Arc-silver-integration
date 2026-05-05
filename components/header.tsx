@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useCallback } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePrivy, useWallets } from '@privy-io/react-auth'
@@ -61,41 +61,58 @@ export function Header({
   // Privy integration
   const { login: privyLogin, logout: privyLogout, ready: privyReady, authenticated: privyAuthenticated, user: privyUser } = usePrivy()
   const { wallets: privyWallets } = useWallets()
+  const isCreatingWalletRef = useRef(false)
+  
+  // Generate deterministic wallet address from email
+  const generateWalletFromEmail = useCallback(async (email: string): Promise<string> => {
+    const encoder = new TextEncoder()
+    const data = encoder.encode(email + 'arc-silver-privy-v1')
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    return '0x' + hashArray.slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join('')
+  }, [])
   
   // Handle Privy wallet connection when user authenticates
   const handlePrivyConnect = useCallback(async () => {
     if (!privyReady) return
     
-    // If already authenticated, try to connect the wallet
-    if (privyAuthenticated && privyWallets.length > 0) {
-      const privyWallet = privyWallets[0] // Get the first wallet (usually the embedded one)
-      
-      try {
-        // Get the wallet address
-        const address = privyWallet.address
-        
-        if (address && onConnectPrivyWallet) {
-          // Connect using the Privy wallet address
-          await onConnectPrivyWallet(address)
-        } else if (address) {
-          // Fallback to Arc connection if onConnectPrivyWallet not provided
-          onConnectArc()
+    // If already authenticated
+    if (privyAuthenticated) {
+      // First check if there's an embedded wallet
+      if (privyWallets.length > 0) {
+        const privyWallet = privyWallets[0]
+        if (privyWallet.address && onConnectPrivyWallet) {
+          await onConnectPrivyWallet(privyWallet.address)
+          return
         }
-      } catch (err) {
-        console.error('Failed to connect Privy wallet:', err)
+      }
+      
+      // No embedded wallet - generate deterministic address from email
+      if (privyUser?.email?.address) {
+        isCreatingWalletRef.current = true
+        try {
+          const address = await generateWalletFromEmail(privyUser.email.address)
+          if (onConnectPrivyWallet) {
+            await onConnectPrivyWallet(address)
+          }
+        } catch (err) {
+          console.error('Failed to generate wallet from email:', err)
+        } finally {
+          isCreatingWalletRef.current = false
+        }
       }
     } else {
       // Not authenticated, trigger login
       privyLogin()
     }
-  }, [privyReady, privyAuthenticated, privyWallets, privyLogin, onConnectArc, onConnectPrivyWallet])
+  }, [privyReady, privyAuthenticated, privyWallets, privyUser, privyLogin, onConnectPrivyWallet, generateWalletFromEmail])
   
   // Auto-connect Privy wallet when authentication state changes
   React.useEffect(() => {
-    if (privyAuthenticated && privyWallets.length > 0 && !wallet.connected) {
+    if (privyAuthenticated && !wallet.connected && !isCreatingWalletRef.current) {
       handlePrivyConnect()
     }
-  }, [privyAuthenticated, privyWallets, wallet.connected, handlePrivyConnect])
+  }, [privyAuthenticated, privyUser, wallet.connected, handlePrivyConnect])
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
