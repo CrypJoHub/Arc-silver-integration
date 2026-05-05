@@ -35,7 +35,7 @@ interface HeaderProps {
   isConnecting: boolean
   onConnectSolana: () => void
   onConnectArc: () => void
-  onConnectPrivyWallet?: (address: string) => Promise<void>
+  onConnectPrivyWallet?: (evmAddress: string, solanaAddress?: string) => Promise<void>
   onDisconnect: () => void
   onSwitchChain: (chain: 'solana' | 'arc') => void
   onSwitchNetwork?: () => Promise<boolean>
@@ -72,22 +72,49 @@ export function Header({
     return '0x' + hashArray.slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join('')
   }, [])
   
+  // Generate deterministic Solana address from identifier
+  const generateSolanaAddressFromEmail = useCallback(async (email: string): Promise<string> => {
+    const encoder = new TextEncoder()
+    const data = encoder.encode(email + 'arc-silver-privy-solana-v1')
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    // Generate a base58-like address for Solana (simplified)
+    const base58Chars = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+    let solanaAddr = ''
+    for (let i = 0; i < 44; i++) {
+      solanaAddr += base58Chars[hashArray[i % hashArray.length] % base58Chars.length]
+    }
+    return solanaAddr
+  }, [])
+
   // Handle Privy wallet connection when user authenticates
   const handlePrivyConnect = useCallback(async () => {
     if (!privyReady) return
     
     // If already authenticated
     if (privyAuthenticated) {
-      // First check if there's an embedded wallet from Privy
+      // Find EVM and Solana wallets from Privy
+      const evmWallet = privyWallets.find(w => w.walletClientType === 'privy' && w.chainType === 'ethereum')
+      const solanaWallet = privyWallets.find(w => w.walletClientType === 'privy' && w.chainType === 'solana')
+      
+      // Connect EVM wallet if available
+      if (evmWallet?.address && onConnectPrivyWallet) {
+        await onConnectPrivyWallet(evmWallet.address, solanaWallet?.address)
+        return
+      }
+      
+      // Check for any wallet (might be labeled differently)
       if (privyWallets.length > 0) {
-        const privyWallet = privyWallets[0]
-        if (privyWallet.address && onConnectPrivyWallet) {
-          await onConnectPrivyWallet(privyWallet.address)
+        const firstWallet = privyWallets[0]
+        if (firstWallet.address && onConnectPrivyWallet) {
+          // Check if there's a second wallet (Solana)
+          const secondWallet = privyWallets.length > 1 ? privyWallets[1] : null
+          await onConnectPrivyWallet(firstWallet.address, secondWallet?.address)
           return
         }
       }
       
-      // No embedded wallet available - generate deterministic address from user identifier
+      // No embedded wallets available - generate deterministic addresses from user identifier
       // This handles cases where embedded wallet iframe cannot load (CSP restrictions)
       const userEmail = privyUser?.email?.address
       const googleEmail = privyUser?.google?.email
@@ -97,12 +124,13 @@ export function Header({
       if (identifier) {
         isCreatingWalletRef.current = true
         try {
-          const address = await generateWalletFromEmail(identifier)
+          const evmAddress = await generateWalletFromEmail(identifier)
+          const solanaAddress = await generateSolanaAddressFromEmail(identifier)
           if (onConnectPrivyWallet) {
-            await onConnectPrivyWallet(address)
+            await onConnectPrivyWallet(evmAddress, solanaAddress)
           }
         } catch (err) {
-          console.error('Failed to generate wallet:', err)
+          console.error('Failed to generate wallets:', err)
         } finally {
           isCreatingWalletRef.current = false
         }
@@ -111,7 +139,7 @@ export function Header({
       // Not authenticated, trigger login
       privyLogin()
     }
-  }, [privyReady, privyAuthenticated, privyWallets, privyUser, privyLogin, onConnectPrivyWallet, generateWalletFromEmail])
+  }, [privyReady, privyAuthenticated, privyWallets, privyUser, privyLogin, onConnectPrivyWallet, generateWalletFromEmail, generateSolanaAddressFromEmail])
   
   // Auto-connect Privy wallet when authentication state changes
   React.useEffect(() => {
