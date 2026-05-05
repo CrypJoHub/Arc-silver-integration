@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { Header } from '@/components/header'
 import { PriceTicker } from '@/components/price-ticker'
 import { BridgeWidget } from '@/components/bridge-widget'
@@ -14,6 +15,7 @@ import { useSilverPrice } from '@/hooks/use-silver-price'
 import { useBridge } from '@/hooks/use-bridge'
 import { useSwap } from '@/hooks/use-swap'
 import { useVaultStats } from '@/hooks/use-vault-stats'
+import { usePrivy, useWallets } from '@privy-io/react-auth'
 import { 
   ArrowRight, 
   Shield, 
@@ -31,6 +33,33 @@ export default function ArcSilverApp() {
   const bridge = useBridge()
   const swap = useSwap()
   const vaultStats = useVaultStats()
+  
+  // Privy wallet integration
+  const { authenticated: privyAuthenticated } = usePrivy()
+  const { wallets: privyWallets } = useWallets()
+  
+  // Set Privy wallet provider for swap transactions when Privy wallet is connected
+  useEffect(() => {
+    const setupPrivyProvider = async () => {
+      if (privyAuthenticated && privyWallets.length > 0 && wallet.wallet.connected) {
+        const privyWallet = privyWallets[0]
+        try {
+          // Get the Ethereum provider from Privy wallet
+          const provider = await privyWallet.getEthereumProvider()
+          if (provider) {
+            swap.setExternalProvider(provider, privyWallet.address)
+          }
+        } catch (err) {
+          console.error('Failed to get Privy wallet provider:', err)
+        }
+      } else if (!privyAuthenticated || privyWallets.length === 0) {
+        // Clear external provider when Privy is not connected
+        swap.setExternalProvider(null)
+      }
+    }
+    
+    setupPrivyProvider()
+  }, [privyAuthenticated, privyWallets, wallet.wallet.connected, swap])
 
   // Determine if on correct network (Arc Testnet) - use the hook's tracked state
   const isCorrectNetwork = !wallet.wallet.connected || 

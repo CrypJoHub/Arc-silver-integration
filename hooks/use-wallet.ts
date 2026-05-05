@@ -460,8 +460,32 @@ export function useWallet() {
     }
   }, [getEVMProvider, switchToArcNetwork, fetchTokenBalances])
 
-  // Connect Privy embedded wallet by address
-  const connectPrivyWallet = useCallback(async (address: string) => {
+  // Connect Privy Solana wallet by address
+  const connectPrivySolanaWallet = useCallback(async (solanaAddress: string) => {
+    try {
+      // Update dual wallet state with Solana address
+      setDualWallet(prev => ({
+        ...prev,
+        solana: {
+          connected: true,
+          address: solanaAddress,
+          balance: { usdc: 0, sol: 0 }
+        }
+      }))
+      
+      // Fetch Solana balance (optional, can be implemented later)
+      // For now just set connected state
+    } catch (err) {
+      console.error('Failed to connect Privy Solana wallet:', err)
+    }
+  }, [])
+
+  // Connect Privy embedded wallet by address (EVM/Arc)
+  const connectPrivyWallet = useCallback(async (address: string, solanaAddress?: string) => {
+    // Also connect Solana wallet if provided
+    if (solanaAddress) {
+      await connectPrivySolanaWallet(solanaAddress)
+    }
     setIsConnecting(true)
     setError(null)
 
@@ -932,6 +956,7 @@ export function useWallet() {
     connectArc,
     connectWithEmail,
     connectPrivyWallet,
+    connectPrivySolanaWallet,
     disconnect,
     switchChain,
     updateBalance,

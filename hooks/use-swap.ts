@@ -1,13 +1,13 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import type { SwapTransaction } from '@/lib/types'
 import { ARC_TESTNET } from '@/lib/contracts'
 
 // EVM Provider type for transactions
-type EVMProvider = {
+export type EVMProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
-  selectedAddress: string | null
+  selectedAddress?: string | null
 }
 
 // Get MetaMask provider
@@ -26,6 +26,17 @@ const USDC_DECIMALS = 18
 const SWAP_TREASURY = '0x000000000000000000000000000000000000dEaD'
 
 export function useSwap() {
+  // Store external provider (e.g., from Privy)
+  const externalProviderRef = useRef<{ provider: EVMProvider; address: string } | null>(null)
+  
+  // Set an external provider (for Privy wallets)
+  const setExternalProvider = useCallback((provider: EVMProvider | null, address?: string) => {
+    if (provider && address) {
+      externalProviderRef.current = { provider, address }
+    } else {
+      externalProviderRef.current = null
+    }
+  }, [])
   const [isLoading, setIsLoading] = useState(false)
   const [awaitingApproval, setAwaitingApproval] = useState(false)
   const [currentSwap, setCurrentSwap] = useState<SwapTransaction | null>(null)
@@ -57,11 +68,22 @@ export function useSwap() {
     setCurrentSwap(swap)
     setSwapHistory(prev => [swap, ...prev])
     
-    const ethereum = getEVMProvider()
-    if (!ethereum || !ethereum.selectedAddress) {
+    // Try to get provider - first check external (Privy), then MetaMask
+    let ethereum: EVMProvider | null = null
+    let walletAddress: string | null = null
+    
+    if (externalProviderRef.current) {
+      ethereum = externalProviderRef.current.provider
+      walletAddress = externalProviderRef.current.address
+    } else {
+      ethereum = getEVMProvider()
+      walletAddress = ethereum?.selectedAddress || null
+    }
+    
+    if (!ethereum || !walletAddress) {
       const failedSwap: SwapTransaction = { ...swap, status: 'failed' }
       setCurrentSwap(failedSwap)
-      throw new Error('MetaMask wallet not connected')
+      throw new Error('Wallet not connected. Please connect your wallet first.')
     }
     
     setAwaitingApproval(true)
@@ -92,7 +114,7 @@ export function useSwap() {
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
-            from: ethereum.selectedAddress,
+            from: walletAddress,
             to: SWAP_TREASURY,
             value: valueHex,
           }],
@@ -107,7 +129,7 @@ export function useSwap() {
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
-            from: ethereum.selectedAddress,
+            from: walletAddress,
             to: SWAP_TREASURY,
             value: valueHex,
           }],
@@ -144,7 +166,7 @@ export function useSwap() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           txHash,
-          walletAddress: ethereum.selectedAddress,
+          walletAddress,
           usdcAmount,
           silverAmount,
           pricePerGram,
@@ -195,5 +217,6 @@ export function useSwap() {
     calculateSilverAmount,
     executeSwap,
     clearCurrentSwap,
+    setExternalProvider,
   }
 }
