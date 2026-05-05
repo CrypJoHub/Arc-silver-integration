@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { usePrivy } from '@privy-io/react-auth'
 import { Button } from '@/components/ui/button'
 import { 
   DropdownMenu,
@@ -21,7 +22,8 @@ import {
   Copy,
   Check,
   AlertTriangle,
-  RefreshCw
+  RefreshCw,
+  Mail
 } from 'lucide-react'
 import type { WalletState } from '@/lib/types'
 import { ARC_TESTNET } from '@/lib/contracts'
@@ -53,6 +55,9 @@ export function Header({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [isSwitching, setIsSwitching] = useState(false)
+  
+  // Privy integration
+  const { login: privyLogin, ready: privyReady, authenticated: privyAuthenticated } = usePrivy()
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
@@ -337,6 +342,20 @@ export function Header({
                   <div className="flex flex-col">
                     <span>MetaMask</span>
                     <span className="text-[10px] text-muted-foreground">Arc Network</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={() => privyReady && privyLogin()} 
+                  className="cursor-pointer"
+                  disabled={!privyReady}
+                >
+                  <div className="mr-2 flex h-6 w-6 items-center justify-center rounded-lg bg-lime-500/10">
+                    <Mail className="h-4 w-4 text-lime-600" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span>Privy</span>
+                    <span className="text-[10px] text-muted-foreground">Email, Social, or Wallet</span>
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
