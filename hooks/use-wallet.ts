@@ -460,6 +460,75 @@ export function useWallet() {
     }
   }, [getEVMProvider, switchToArcNetwork, fetchTokenBalances])
 
+  // Connect Privy embedded wallet by address
+  const connectPrivyWallet = useCallback(async (address: string) => {
+    setIsConnecting(true)
+    setError(null)
+
+    try {
+      // Fetch balances for this address using RPC directly
+      let usdcBalance = 0
+      let silverBalance = 0
+
+      // Fetch native USDC balance (6 decimals)
+      try {
+        const response = await fetch(ARC_TESTNET.rpcUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'eth_getBalance',
+            params: [address, 'latest'],
+          }),
+        })
+        const data = await response.json()
+        if (data.result && data.result !== '0x') {
+          const parsed = parseInt(data.result, 16)
+          usdcBalance = isNaN(parsed) ? 0 : parsed / 1e6
+        }
+      } catch {
+        // Failed to fetch balance
+      }
+
+      // Also fetch from API for silver balance
+      try {
+        const silverResponse = await fetch(`/api/swap?address=${address}`)
+        const silverData = await silverResponse.json()
+        if (silverData.success) {
+          silverBalance = silverData.silverBalance || 0
+        }
+      } catch {
+        // Failed to fetch silver balance
+      }
+
+      setWallet({
+        connected: true,
+        address,
+        chain: 'arc',
+        balance: {
+          usdc: usdcBalance,
+          silver: silverBalance,
+        },
+      })
+      
+      setDualWallet(prev => ({
+        ...prev,
+        arc: {
+          connected: true,
+          address,
+          balance: { usdc: usdcBalance, silver: silverBalance },
+          isCorrectNetwork: true
+        }
+      }))
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to connect Privy wallet'
+      setError(message)
+    } finally {
+      setIsConnecting(false)
+    }
+  }, [])
+
   // Connect with email (Circle Programmable Wallets)
   const connectWithEmail = useCallback(async (email: string) => {
     setIsConnecting(true)
@@ -862,6 +931,7 @@ export function useWallet() {
     connectSolana,
     connectArc,
     connectWithEmail,
+    connectPrivyWallet,
     disconnect,
     switchChain,
     updateBalance,

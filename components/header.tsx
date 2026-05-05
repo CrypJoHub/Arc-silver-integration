@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePrivy } from '@privy-io/react-auth'
+import { usePrivy, useWallets } from '@privy-io/react-auth'
 import { Button } from '@/components/ui/button'
 import { 
   DropdownMenu,
@@ -35,6 +35,7 @@ interface HeaderProps {
   isConnecting: boolean
   onConnectSolana: () => void
   onConnectArc: () => void
+  onConnectPrivyWallet?: (address: string) => Promise<void>
   onDisconnect: () => void
   onSwitchChain: (chain: 'solana' | 'arc') => void
   onSwitchNetwork?: () => Promise<boolean>
@@ -47,6 +48,7 @@ export function Header({
   isConnecting,
   onConnectSolana,
   onConnectArc,
+  onConnectPrivyWallet,
   onDisconnect,
   onSwitchChain,
   onSwitchNetwork,
@@ -57,7 +59,43 @@ export function Header({
   const [isSwitching, setIsSwitching] = useState(false)
   
   // Privy integration
-  const { login: privyLogin, ready: privyReady, authenticated: privyAuthenticated } = usePrivy()
+  const { login: privyLogin, logout: privyLogout, ready: privyReady, authenticated: privyAuthenticated, user: privyUser } = usePrivy()
+  const { wallets: privyWallets } = useWallets()
+  
+  // Handle Privy wallet connection when user authenticates
+  const handlePrivyConnect = useCallback(async () => {
+    if (!privyReady) return
+    
+    // If already authenticated, try to connect the wallet
+    if (privyAuthenticated && privyWallets.length > 0) {
+      const privyWallet = privyWallets[0] // Get the first wallet (usually the embedded one)
+      
+      try {
+        // Get the wallet address
+        const address = privyWallet.address
+        
+        if (address && onConnectPrivyWallet) {
+          // Connect using the Privy wallet address
+          await onConnectPrivyWallet(address)
+        } else if (address) {
+          // Fallback to Arc connection if onConnectPrivyWallet not provided
+          onConnectArc()
+        }
+      } catch (err) {
+        console.error('Failed to connect Privy wallet:', err)
+      }
+    } else {
+      // Not authenticated, trigger login
+      privyLogin()
+    }
+  }, [privyReady, privyAuthenticated, privyWallets, privyLogin, onConnectArc, onConnectPrivyWallet])
+  
+  // Auto-connect Privy wallet when authentication state changes
+  React.useEffect(() => {
+    if (privyAuthenticated && privyWallets.length > 0 && !wallet.connected) {
+      handlePrivyConnect()
+    }
+  }, [privyAuthenticated, privyWallets, wallet.connected, handlePrivyConnect])
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
@@ -346,7 +384,7 @@ export function Header({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem 
-                  onClick={() => privyReady && privyLogin()} 
+                  onClick={handlePrivyConnect} 
                   className="cursor-pointer"
                   disabled={!privyReady}
                 >
