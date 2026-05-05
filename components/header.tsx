@@ -116,9 +116,25 @@ export function Header({
   // Auto-connect Privy wallet when authentication state changes
   React.useEffect(() => {
     if (privyAuthenticated && !wallet.connected && !isCreatingWalletRef.current) {
-      handlePrivyConnect()
+      // Small delay to allow Privy to fully initialize wallets
+      const timer = setTimeout(() => {
+        handlePrivyConnect()
+      }, 500)
+      return () => clearTimeout(timer)
     }
   }, [privyAuthenticated, privyWallets, privyUser, wallet.connected, handlePrivyConnect])
+  
+  // Listen for Privy auth success event
+  React.useEffect(() => {
+    const handleAuthSuccess = () => {
+      if (!wallet.connected && !isCreatingWalletRef.current) {
+        setTimeout(() => handlePrivyConnect(), 1000)
+      }
+    }
+    
+    window.addEventListener('privy-auth-success', handleAuthSuccess)
+    return () => window.removeEventListener('privy-auth-success', handleAuthSuccess)
+  }, [wallet.connected, handlePrivyConnect])
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
