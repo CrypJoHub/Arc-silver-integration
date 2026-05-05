@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import React, { useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { usePrivy, useWallets } from '@privy-io/react-auth'
 import { Button } from '@/components/ui/button'
 import { 
   DropdownMenu,
@@ -21,7 +22,8 @@ import {
   Copy,
   Check,
   AlertTriangle,
-  RefreshCw
+  RefreshCw,
+  Mail
 } from 'lucide-react'
 import type { WalletState } from '@/lib/types'
 import { ARC_TESTNET } from '@/lib/contracts'
@@ -33,6 +35,7 @@ interface HeaderProps {
   isConnecting: boolean
   onConnectSolana: () => void
   onConnectArc: () => void
+  onConnectPrivyWallet?: (address: string) => Promise<void>
   onDisconnect: () => void
   onSwitchChain: (chain: 'solana' | 'arc') => void
   onSwitchNetwork?: () => Promise<boolean>
@@ -45,6 +48,7 @@ export function Header({
   isConnecting,
   onConnectSolana,
   onConnectArc,
+  onConnectPrivyWallet,
   onDisconnect,
   onSwitchChain,
   onSwitchNetwork,
@@ -53,6 +57,68 @@ export function Header({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [isSwitching, setIsSwitching] = useState(false)
+  
+  // Privy integration
+  const { login: privyLogin, logout: privyLogout, ready: privyReady, authenticated: privyAuthenticated, user: privyUser } = usePrivy()
+  const { wallets: privyWallets } = useWallets()
+  const isCreatingWalletRef = useRef(false)
+  
+  // Generate deterministic wallet address from email
+  const generateWalletFromEmail = useCallback(async (email: string): Promise<string> => {
+    const encoder = new TextEncoder()
+    const data = encoder.encode(email + 'arc-silver-privy-v1')
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data)
+    const hashArray = Array.from(new Uint8Array(hashBuffer))
+    return '0x' + hashArray.slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join('')
+  }, [])
+  
+  // Handle Privy wallet connection when user authenticates
+  const handlePrivyConnect = useCallback(async () => {
+    if (!privyReady) return
+    
+    // If already authenticated
+    if (privyAuthenticated) {
+      // First check if there's an embedded wallet from Privy
+      if (privyWallets.length > 0) {
+        const privyWallet = privyWallets[0]
+        if (privyWallet.address && onConnectPrivyWallet) {
+          await onConnectPrivyWallet(privyWallet.address)
+          return
+        }
+      }
+      
+      // No embedded wallet available - generate deterministic address from user identifier
+      // This handles cases where embedded wallet iframe cannot load (CSP restrictions)
+      const userEmail = privyUser?.email?.address
+      const googleEmail = privyUser?.google?.email
+      const twitterUsername = privyUser?.twitter?.username
+      const identifier = userEmail || googleEmail || (twitterUsername ? `twitter:${twitterUsername}` : null)
+      
+      if (identifier) {
+        isCreatingWalletRef.current = true
+        try {
+          const address = await generateWalletFromEmail(identifier)
+          if (onConnectPrivyWallet) {
+            await onConnectPrivyWallet(address)
+          }
+        } catch (err) {
+          console.error('Failed to generate wallet:', err)
+        } finally {
+          isCreatingWalletRef.current = false
+        }
+      }
+    } else {
+      // Not authenticated, trigger login
+      privyLogin()
+    }
+  }, [privyReady, privyAuthenticated, privyWallets, privyUser, privyLogin, onConnectPrivyWallet, generateWalletFromEmail])
+  
+  // Auto-connect Privy wallet when authentication state changes
+  React.useEffect(() => {
+    if (privyAuthenticated && !wallet.connected && !isCreatingWalletRef.current) {
+      handlePrivyConnect()
+    }
+  }, [privyAuthenticated, privyWallets, privyUser, wallet.connected, handlePrivyConnect])
 
   const truncateAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`
@@ -337,6 +403,20 @@ export function Header({
                   <div className="flex flex-col">
                     <span>MetaMask</span>
                     <span className="text-[10px] text-muted-foreground">Arc Network</span>
+                  </div>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem 
+                  onClick={handlePrivyConnect} 
+                  className="cursor-pointer"
+                  disabled={!privyReady}
+                >
+                  <div className="mr-2 flex h-6 w-6 items-center justify-center rounded-lg bg-lime-500/10">
+                    <Mail className="h-4 w-4 text-lime-600" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span>Privy</span>
+                    <span className="text-[10px] text-muted-foreground">Email, Social, or Wallet</span>
                   </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
