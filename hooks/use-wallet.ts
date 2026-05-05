@@ -463,18 +463,39 @@ export function useWallet() {
   // Connect Privy Solana wallet by address
   const connectPrivySolanaWallet = useCallback(async (solanaAddress: string) => {
     try {
-      // Update dual wallet state with Solana address
+      // Fetch Solana devnet balance
+      let solBalance = 0
+      let usdcBalance = 0
+      
+      try {
+        // Fetch SOL balance from Solana devnet
+        const response = await fetch('https://api.devnet.solana.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'getBalance',
+            params: [solanaAddress],
+          }),
+        })
+        const data = await response.json()
+        if (data.result?.value) {
+          solBalance = data.result.value / 1e9 // Convert lamports to SOL
+        }
+      } catch {
+        console.error('Failed to fetch Solana devnet balance')
+      }
+      
+      // Update dual wallet state with Solana address and balance
       setDualWallet(prev => ({
         ...prev,
         solana: {
           connected: true,
           address: solanaAddress,
-          balance: { usdc: 0, sol: 0 }
+          balance: { usdc: usdcBalance, sol: solBalance }
         }
       }))
-      
-      // Fetch Solana balance (optional, can be implemented later)
-      // For now just set connected state
     } catch (err) {
       console.error('Failed to connect Privy Solana wallet:', err)
     }

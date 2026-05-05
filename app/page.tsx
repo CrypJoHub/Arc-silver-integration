@@ -41,25 +41,33 @@ export default function ArcSilverApp() {
   // Set Privy wallet provider for swap transactions when Privy wallet is connected
   useEffect(() => {
     const setupPrivyProvider = async () => {
-      if (privyAuthenticated && privyWallets.length > 0 && wallet.wallet.connected) {
-        const privyWallet = privyWallets[0]
-        try {
-          // Get the Ethereum provider from Privy wallet
-          const provider = await privyWallet.getEthereumProvider()
-          if (provider) {
-            swap.setExternalProvider(provider, privyWallet.address)
+      if (privyAuthenticated && wallet.wallet.connected) {
+        // First, always set the wallet address for API-only mode
+        swap.setWalletAddress(wallet.wallet.address)
+        
+        // Then try to get embedded wallet provider if available
+        if (privyWallets.length > 0) {
+          const privyWallet = privyWallets[0]
+          try {
+            // Get the Ethereum provider from Privy wallet
+            const provider = await privyWallet.getEthereumProvider()
+            if (provider) {
+              swap.setExternalProvider(provider, privyWallet.address)
+            }
+          } catch (err) {
+            console.error('Failed to get Privy wallet provider, using API-only mode:', err)
+            // API-only mode will be used via setWalletAddress
           }
-        } catch (err) {
-          console.error('Failed to get Privy wallet provider:', err)
         }
-      } else if (!privyAuthenticated || privyWallets.length === 0) {
-        // Clear external provider when Privy is not connected
+      } else if (!privyAuthenticated) {
+        // Clear provider and wallet address when Privy is not connected
         swap.setExternalProvider(null)
+        swap.setWalletAddress(null)
       }
     }
     
     setupPrivyProvider()
-  }, [privyAuthenticated, privyWallets, wallet.wallet.connected, swap])
+  }, [privyAuthenticated, privyWallets, wallet.wallet.connected, wallet.wallet.address, swap])
 
   // Determine if on correct network (Arc Testnet) - use the hook's tracked state
   const isCorrectNetwork = !wallet.wallet.connected || 
