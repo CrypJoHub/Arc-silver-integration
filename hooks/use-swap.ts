@@ -21,30 +21,9 @@ const getEVMProvider = (): EVMProvider | null => {
 // USDC has 18 decimals as native currency on Arc (like ETH)
 const USDC_DECIMALS = 18
 
-// AGRC has 18 decimals (standard ERC20)
-const AGRC_DECIMALS = 18
-
-// SilverSwapV2 contract address
-const SWAP_CONTRACT = CONTRACT_ADDRESSES.silverSwap
-const AGRC_CONTRACT = CONTRACT_ADDRESSES.arcSilver
-
-// Function selectors for SilverSwapV2 contract
-// buyWithUsdc(uint256) - keccak256("buyWithUsdc(uint256)")[0:4]
-const BUY_WITH_USDC_SELECTOR = '0xed6be5a9'
-// sellForUsdc(uint256,uint256) - keccak256("sellForUsdc(uint256,uint256)")[0:4]
-const SELL_FOR_USDC_SELECTOR = '0x490e6cbc'
-// approve(address,uint256) - standard ERC20
-const APPROVE_SELECTOR = '0x095ea7b3'
-
-// Encode uint256 parameter for contract call
-const encodeUint256 = (value: bigint): string => {
-  return value.toString(16).padStart(64, '0')
-}
-
-// Encode address parameter for contract call
-const encodeAddress = (address: string): string => {
-  return address.toLowerCase().replace('0x', '').padStart(64, '0')
-}
+// Treasury address to receive USDC for swaps
+// This is the SilverSwap contract which will hold the USDC
+const TREASURY_ADDRESS = CONTRACT_ADDRESSES.silverSwap
 
 export function useSwap() {
   // Store external provider (e.g., from Privy)
@@ -197,59 +176,33 @@ export function useSwap() {
       }
       
       if (direction === 'buy') {
-        // Buy AGRC with native USDC via SilverSwapV2.buyWithUsdc(minSilverOut)
+        // Buy silver with USDC - send native USDC to treasury
+        // Arc uses USDC as native gas token, so we send value directly
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
-        // Allow 1% slippage on min silver out
-        const minSilverOut = BigInt(Math.floor(silverAmount * 0.99 * Math.pow(10, AGRC_DECIMALS)))
-        
-        // Encode buyWithUsdc(uint256 minSilverOut) call data
-        const callData = BUY_WITH_USDC_SELECTOR + encodeUint256(minSilverOut)
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
+        // Simple transfer to treasury - no contract call needed
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_CONTRACT,
+            to: TREASURY_ADDRESS,
             value: valueHex,
-            data: callData,
           }],
         }) as string
       } else {
-        // Sell AGRC for native USDC via SilverSwapV2.sellForUsdc(silverAmount, minUsdcOut)
-        // First approve SilverSwapV2 to spend AGRC tokens
-        const silverAmountUnits = BigInt(Math.floor(silverAmount * Math.pow(10, AGRC_DECIMALS)))
-        // Allow 1% slippage on min USDC out
-        const minUsdcOut = BigInt(Math.floor(usdcAmount * 0.99 * Math.pow(10, USDC_DECIMALS)))
-        
-        // Step 1: Approve SilverSwapV2 to spend AGRC tokens
-        const approveData = APPROVE_SELECTOR + 
-          encodeAddress(SWAP_CONTRACT) + 
-          encodeUint256(silverAmountUnits)
-        
-        await ethereum.request({
-          method: 'eth_sendTransaction',
-          params: [{
-            from: walletAddress,
-            to: AGRC_CONTRACT,
-            data: approveData,
-          }],
-        })
-        
-        // Wait for approval confirmation (Arc has sub-second finality)
-        await new Promise(resolve => setTimeout(resolve, 1500))
-        
-        // Step 2: Call sellForUsdc(uint256 silverAmount, uint256 minUsdcOut)
-        const sellData = SELL_FOR_USDC_SELECTOR + 
-          encodeUint256(silverAmountUnits) + 
-          encodeUint256(minUsdcOut)
+        // Sell silver for USDC
+        // For selling, we send a minimal transaction to confirm intent
+        // The API will handle the balance update and USDC return
+        const minTxValue = BigInt(1)
+        const valueHex = '0x' + minTxValue.toString(16)
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_CONTRACT,
-            data: sellData,
+            to: TREASURY_ADDRESS,
+            value: valueHex,
           }],
         }) as string
       }
