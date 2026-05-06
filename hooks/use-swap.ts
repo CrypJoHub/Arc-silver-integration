@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import type { SwapTransaction } from '@/lib/types'
-import { ARC_TESTNET } from '@/lib/contracts'
+import { ARC_TESTNET, CONTRACT_ADDRESSES } from '@/lib/contracts'
 
 // EVM Provider type for transactions
 export type EVMProvider = {
@@ -21,9 +21,9 @@ const getEVMProvider = (): EVMProvider | null => {
 // USDC has 18 decimals as native currency on Arc (like ETH)
 const USDC_DECIMALS = 18
 
-// Swap treasury address - receives USDC for silver swaps
-// In production, this would be a proper swap contract
-const SWAP_TREASURY = '0x000000000000000000000000000000000000dEaD'
+// Treasury address to receive USDC for swaps
+// This is the SilverSwap contract which will hold the USDC
+const TREASURY_ADDRESS = CONTRACT_ADDRESSES.silverSwap
 
 export function useSwap() {
   // Store external provider (e.g., from Privy)
@@ -176,30 +176,32 @@ export function useSwap() {
       }
       
       if (direction === 'buy') {
-        // Buy silver with USDC - send USDC to treasury
+        // Buy silver with USDC - send native USDC to treasury
+        // Arc uses USDC as native gas token, so we send value directly
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
+        // Simple transfer to treasury - no contract call needed
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_TREASURY,
+            to: TREASURY_ADDRESS,
             value: valueHex,
           }],
         }) as string
       } else {
-        // Sell silver for USDC - this is handled by the API
-        // We send a minimal transaction to confirm the swap intent
-        // The API will deduct silver and credit USDC
-        const minTxValue = BigInt(1) // Minimal wei to confirm intent
+        // Sell silver for USDC
+        // For selling, we send a minimal transaction to confirm intent
+        // The API will handle the balance update and USDC return
+        const minTxValue = BigInt(1)
         const valueHex = '0x' + minTxValue.toString(16)
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_TREASURY,
+            to: TREASURY_ADDRESS,
             value: valueHex,
           }],
         }) as string

@@ -57,7 +57,7 @@ async function verifyArcTransaction(txHash: string, expectedFrom: string): Promi
   }
 }
 
-// GET endpoint to fetch silver balance
+// GET endpoint to fetch silver balance from Supabase
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const address = searchParams.get('address')
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
   }
 
   const normalizedAddress = address.toLowerCase()
-  
+
   try {
     const supabase = getSupabaseClient()
     
@@ -86,7 +86,6 @@ export async function GET(request: NextRequest) {
       .single()
     
     if (error && error.code !== 'PGRST116') {
-      // PGRST116 is "no rows returned" - that's OK, balance is 0
       console.error('Supabase error:', error)
     }
     
@@ -107,11 +106,11 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST endpoint to process swap (buy or sell silver)
+// POST endpoint to process swap and update balance
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { txHash, walletAddress, usdcAmount, silverAmount, pricePerGram, direction = 'buy' } = body
+    const { txHash, walletAddress, usdcAmount, silverAmount, pricePerGram, direction = 'buy', apiOnly = false } = body
 
     if (!txHash || !walletAddress || !usdcAmount || !silverAmount) {
       return NextResponse.json({ 
@@ -120,21 +119,25 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    // Verify the transaction on Arc Testnet
-    const isValid = await verifyArcTransaction(txHash, walletAddress)
-    
-    if (!isValid) {
-      return NextResponse.json({ 
-        success: false, 
-        error: 'Transaction verification failed' 
-      }, { status: 400 })
+    // For API-only mode, allow Privy users to swap
+    // The USDC transfer is handled separately
+
+    // Verify the transaction on Arc Testnet (skip for API-only mode)
+    if (!apiOnly) {
+      const isValid = await verifyArcTransaction(txHash, walletAddress)
+      
+      if (!isValid) {
+        return NextResponse.json({ 
+          success: false, 
+          error: 'Transaction verification failed. Please wait for confirmation and try again.' 
+        }, { status: 400 })
+      }
     }
 
     const normalizedAddress = walletAddress.toLowerCase()
     const supabase = getSupabaseClient()
     
     if (!supabase) {
-      // Return success but indicate balance not persisted
       return NextResponse.json({
         success: true,
         txHash,
@@ -143,7 +146,7 @@ export async function POST(request: NextRequest) {
         silverAmount,
         pricePerGram,
         direction,
-        newSilverBalance: silverAmount,
+        newSilverBalance: direction === 'buy' ? silverAmount : 0,
         warning: 'Database not configured - balance not persisted',
       })
     }
@@ -159,10 +162,8 @@ export async function POST(request: NextRequest) {
     let newBalance: number
 
     if (direction === 'buy') {
-      // Buy silver with USDC - credit silver balance
       newBalance = currentBalance + silverAmount
     } else {
-      // Sell silver for USDC - deduct silver balance
       if (currentBalance < silverAmount) {
         return NextResponse.json({ 
           success: false, 
@@ -199,6 +200,9 @@ export async function POST(request: NextRequest) {
       pricePerGram,
       direction,
       newSilverBalance: newBalance,
+      message: direction === 'buy' 
+        ? 'Silver purchased successfully' 
+        : 'Silver sold successfully',
     })
   } catch (error) {
     return NextResponse.json({

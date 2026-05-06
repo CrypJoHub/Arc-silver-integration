@@ -12,13 +12,11 @@
 // Contract Addresses - Arc Testnet
 // Official Arc Testnet contract addresses from docs.arc.network
 export const CONTRACT_ADDRESSES = {
-  // ArcSilver ERC-20 Token (ASLV) - Custom token for this app
-  // Note: This would need to be deployed for production use
-  arcSilver: '0x0000000000000000000000000000000000000000',
+  // ArcSilver ERC-20 Token (AGRC) - Deployed on Arc Testnet
+  arcSilver: '0x132701a122d105bceA031B3Be226AfAF90Eea096',
   
-  // SilverSwap Exchange - Custom contract for this app
-  // Note: This would need to be deployed for production use
-  silverSwap: '0x0000000000000000000000000000000000000000',
+  // SilverSwap Exchange - Deployed on Arc Testnet
+  silverSwap: '0x9623A156Afcce983768b74aEd2af4c404c242700',
   
   // USDC is the NATIVE currency on Arc (like ETH on Ethereum)
   // It is NOT an ERC-20 token - use eth_getBalance to fetch balance

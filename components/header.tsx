@@ -4,6 +4,7 @@ import React, { useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePrivy, useWallets } from '@privy-io/react-auth'
+import { useWallets as useSolanaWallets } from '@privy-io/react-auth/solana'
 import { Button } from '@/components/ui/button'
 import { 
   DropdownMenu,
@@ -60,7 +61,8 @@ export function Header({
   
   // Privy integration
   const { login: privyLogin, logout: privyLogout, ready: privyReady, authenticated: privyAuthenticated, user: privyUser } = usePrivy()
-  const { wallets: privyWallets } = useWallets()
+  const { wallets: privyEvmWallets } = useWallets()
+  const { wallets: privySolanaWallets } = useSolanaWallets()
   const isCreatingWalletRef = useRef(false)
   
   // Generate deterministic wallet address from email
@@ -93,9 +95,10 @@ export function Header({
     
     // If already authenticated
     if (privyAuthenticated) {
-      // Find EVM and Solana wallets from Privy
-      const evmWallet = privyWallets.find(w => w.walletClientType === 'privy' && w.chainType === 'ethereum')
-      const solanaWallet = privyWallets.find(w => w.walletClientType === 'privy' && w.chainType === 'solana')
+      // Get EVM wallet from useWallets hook (returns EVM wallets)
+      const evmWallet = privyEvmWallets.find(w => w.walletClientType === 'privy')
+      // Get Solana wallet from useSolanaWallets hook (separate hook for Solana)
+      const solanaWallet = privySolanaWallets.length > 0 ? privySolanaWallets[0] : null
       
       // Connect EVM wallet if available
       if (evmWallet?.address && onConnectPrivyWallet) {
@@ -103,13 +106,11 @@ export function Header({
         return
       }
       
-      // Check for any wallet (might be labeled differently)
-      if (privyWallets.length > 0) {
-        const firstWallet = privyWallets[0]
+      // Check for any EVM wallet
+      if (privyEvmWallets.length > 0) {
+        const firstWallet = privyEvmWallets[0]
         if (firstWallet.address && onConnectPrivyWallet) {
-          // Check if there's a second wallet (Solana)
-          const secondWallet = privyWallets.length > 1 ? privyWallets[1] : null
-          await onConnectPrivyWallet(firstWallet.address, secondWallet?.address)
+          await onConnectPrivyWallet(firstWallet.address, solanaWallet?.address)
           return
         }
       }
@@ -139,14 +140,14 @@ export function Header({
       // Not authenticated, trigger login
       privyLogin()
     }
-  }, [privyReady, privyAuthenticated, privyWallets, privyUser, privyLogin, onConnectPrivyWallet, generateWalletFromEmail, generateSolanaAddressFromEmail])
+  }, [privyReady, privyAuthenticated, privyEvmWallets, privySolanaWallets, privyUser, privyLogin, onConnectPrivyWallet, generateWalletFromEmail, generateSolanaAddressFromEmail])
   
   // Auto-connect Privy wallet when authentication state changes
   React.useEffect(() => {
     if (privyAuthenticated && !wallet.connected && !isCreatingWalletRef.current) {
       handlePrivyConnect()
     }
-  }, [privyAuthenticated, privyWallets, privyUser, wallet.connected, handlePrivyConnect])
+  }, [privyAuthenticated, privyEvmWallets, privySolanaWallets, privyUser, wallet.connected, handlePrivyConnect])
   
   // Handle full disconnect - logout from Privy and disconnect wallet
   const handleFullDisconnect = useCallback(async () => {
@@ -357,7 +358,7 @@ export function Header({
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">ASLV</span>
+                    <span className="text-xs text-muted-foreground">AGRC</span>
                     <span className="font-mono text-sm">
                       {(wallet.balance?.silver ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g
                     </span>

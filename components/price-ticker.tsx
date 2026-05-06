@@ -76,10 +76,10 @@ export function PriceTicker({
             <span className="font-mono text-2xl font-bold tabular-nums tracking-tight text-foreground sm:text-3xl">
               ${pricePerGram.toFixed(4)}
             </span>
-            <span className="font-mono text-xs text-accent">= 1 ASLV</span>
+            <span className="font-mono text-xs text-accent">= 1 AGRC</span>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-            1 ASLV = 1g silver
+            1 AGRC = 1g silver
           </span>
         </div>
 

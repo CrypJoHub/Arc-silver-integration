@@ -4,10 +4,13 @@ import { useState, useEffect, useCallback } from 'react'
 import type { VaultStats, ProofOfReserve, VaultLocation } from '@/lib/types'
 import { CONTRACT_ADDRESSES, ARC_TESTNET } from '@/lib/contracts'
 
+// Max supply constant (250,000 AGRC = 250,000 grams of silver)
+const MAX_SUPPLY = 250000
+
 // Fetch on-chain data from Arc Testnet
 async function fetchOnChainData() {
   try {
-    // Fetch total supply of ASLV from the contract
+    // Fetch total supply of AGRC from the contract
     const totalSupplyCall = await fetch(ARC_TESTNET.rpcUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -22,6 +25,7 @@ async function fetchOnChainData() {
       }),
     })
     const totalSupplyData = await totalSupplyCall.json()
+    // ArcSilver uses 18 decimals (standard ERC20)
     const totalSupply = totalSupplyData.result 
       ? parseInt(totalSupplyData.result, 16) / 1e18 
       : 0
@@ -171,7 +175,7 @@ export function useVaultStats() {
               date: new Date().toISOString().split('T')[0],
               silverVerified: totalSilverGrams,
               signature: `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`,
-              documentUrl: 'https://data.chain.link/feeds/arc/mainnet/aslv-reserves',
+              documentUrl: 'https://data.chain.link/feeds/arc/mainnet/agrc-reserves',
             },
           ],
         })

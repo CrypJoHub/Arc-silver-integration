@@ -214,7 +214,7 @@ export function useWallet() {
       // RPC failed - use 0
     }
 
-    // Fetch ASLV token balance (ERC-20)
+    // Fetch AGRC token balance (ERC-20)
     const isValidSilverContract = CONTRACT_ADDRESSES.arcSilver !== '0x0000000000000000000000000000000000000000'
     if (isValidSilverContract) {
       try {
