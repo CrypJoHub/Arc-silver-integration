@@ -175,8 +175,23 @@ export function useSwap() {
         throw new Error('Please switch to Arc Testnet in MetaMask before swapping')
       }
       
-      // Gas limit for simple transfers (21000 is standard for ETH/native token transfers)
-      const gasLimit = '0x5208' // 21000 in hex
+      // Gas parameters for transactions
+      // Use higher gas limit to ensure tx goes through (50000 for safety margin)
+      const gasLimitHex = '0xC350' // 50000 in hex
+      
+      // Fetch current gas price from the network
+      let gasPriceHex = '0x3B9ACA00' // 1 gwei default
+      try {
+        const gasPrice = await ethereum.request({
+          method: 'eth_gasPrice',
+          params: [],
+        }) as string
+        if (gasPrice) {
+          gasPriceHex = gasPrice
+        }
+      } catch {
+        // Use default gas price if fetch fails
+      }
       
       if (direction === 'buy') {
         // Buy silver with USDC - send native USDC to treasury
@@ -184,14 +199,15 @@ export function useSwap() {
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
-        // Simple transfer to treasury with explicit gas limit
+        // Simple transfer to treasury with explicit gas parameters
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
             to: TREASURY_ADDRESS,
             value: valueHex,
-            gas: gasLimit,
+            gas: gasLimitHex,
+            gasPrice: gasPriceHex,
           }],
         }) as string
       } else {
@@ -207,7 +223,8 @@ export function useSwap() {
             from: walletAddress,
             to: TREASURY_ADDRESS,
             value: valueHex,
-            gas: gasLimit,
+            gas: gasLimitHex,
+            gasPrice: gasPriceHex,
           }],
         }) as string
       }
