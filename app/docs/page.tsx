@@ -366,12 +366,12 @@ export default function DocsPage() {
                     <td className="px-6 py-4 font-medium text-gray-900">Swap Contract</td>
                     <td className="px-6 py-4 font-mono text-xs text-gray-600 break-all">
                       <a 
-                        href="https://testnet.arcscan.app/address/0xc04476076396F2Aa6FC046a6702fed202E5b61f7" 
+                        href="https://testnet.arcscan.app/address/0x9623A156Afcce983768b74aEd2af4c404c242700" 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="hover:text-lime-600 transition-colors"
                       >
-                        0xc04476076396F2Aa6FC046a6702fed202E5b61f7
+                        0x9623A156Afcce983768b74aEd2af4c404c242700
                       </a>
                     </td>
                   </tr>

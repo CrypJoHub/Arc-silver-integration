@@ -16,7 +16,7 @@ export const CONTRACT_ADDRESSES = {
   arcSilver: '0x132701a122d105bceA031B3Be226AfAF90Eea096',
   
   // SilverSwap Exchange - Deployed on Arc Testnet
-  silverSwap: '0xc04476076396F2Aa6FC046a6702fed202E5b61f7',
+  silverSwap: '0x9623A156Afcce983768b74aEd2af4c404c242700',
   
   // USDC is the NATIVE currency on Arc (like ETH on Ethereum)
   // It is NOT an ERC-20 token - use eth_getBalance to fetch balance
