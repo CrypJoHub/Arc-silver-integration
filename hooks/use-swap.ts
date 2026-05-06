@@ -21,8 +21,8 @@ const getEVMProvider = (): EVMProvider | null => {
 // USDC has 18 decimals as native currency on Arc (like ETH)
 const USDC_DECIMALS = 18
 
-// AGRC (ArcSilver) has 4 decimals (0.0001g precision)
-const AGRC_DECIMALS = 4
+// AGRC (ArcSilver) has 18 decimals (standard ERC20)
+const AGRC_DECIMALS = 18
 
 // SilverSwap contract address - deployed on Arc Testnet
 const SWAP_CONTRACT = CONTRACT_ADDRESSES.silverSwap

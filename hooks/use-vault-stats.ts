@@ -25,9 +25,9 @@ async function fetchOnChainData() {
       }),
     })
     const totalSupplyData = await totalSupplyCall.json()
-    // ArcSilver uses 4 decimals (0.0001g precision)
+    // ArcSilver uses 18 decimals (standard ERC20)
     const totalSupply = totalSupplyData.result 
-      ? parseInt(totalSupplyData.result, 16) / 1e4 
+      ? parseInt(totalSupplyData.result, 16) / 1e18 
       : 0
 
     // Fetch current block for timestamp

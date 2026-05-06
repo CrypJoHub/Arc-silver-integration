@@ -130,9 +130,7 @@ export function VaultStats({
               AGRC Supply
             </div>
             <div className="font-mono text-2xl font-bold tabular-nums">
-              {stats.tokensMinted >= 1000 
-                ? `${(stats.tokensMinted / 1000).toFixed(2)}K`
-                : stats.tokensMinted.toFixed(2)}
+              {(stats.tokensMinted / 1000).toFixed(2)}K
             </div>
             <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
               of 250K max supply

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ARC_TESTNET, CONTRACT_ADDRESSES } from '@/lib/contracts'
 
-// AGRC token has 4 decimals
-const AGRC_DECIMALS = 4
+// AGRC token has 18 decimals (standard ERC20)
+const AGRC_DECIMALS = 18
 
 // ERC20 balanceOf selector
 const BALANCE_OF_SELECTOR = '0x70a08231'
