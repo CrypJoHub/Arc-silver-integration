@@ -349,6 +349,32 @@ export default function DocsPage() {
                     <td className="px-6 py-4 font-medium text-gray-900">Gas Token</td>
                     <td className="px-6 py-4 text-gray-600">USDC (native)</td>
                   </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="px-6 py-4 font-medium text-gray-900">ASLV Contract</td>
+                    <td className="px-6 py-4 font-mono text-xs text-gray-600 break-all">
+                      <a 
+                        href="https://testnet.arcscan.app/address/0x132701a122d105bceA031B3Be226AfAF90Eea096" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="hover:text-lime-600 transition-colors"
+                      >
+                        0x132701a122d105bceA031B3Be226AfAF90Eea096
+                      </a>
+                    </td>
+                  </tr>
+                  <tr className="hover:bg-gray-50">
+                    <td className="px-6 py-4 font-medium text-gray-900">Swap Contract</td>
+                    <td className="px-6 py-4 font-mono text-xs text-gray-600 break-all">
+                      <a 
+                        href="https://testnet.arcscan.app/address/0xc04476076396F2Aa6FC046a6702fed202E5b61f7" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="hover:text-lime-600 transition-colors"
+                      >
+                        0xc04476076396F2Aa6FC046a6702fed202E5b61f7
+                      </a>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
             </CardContent>

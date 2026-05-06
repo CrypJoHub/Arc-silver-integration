@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import type { SwapTransaction } from '@/lib/types'
-import { ARC_TESTNET } from '@/lib/contracts'
+import { ARC_TESTNET, CONTRACT_ADDRESSES } from '@/lib/contracts'
 
 // EVM Provider type for transactions
 export type EVMProvider = {
@@ -21,9 +21,8 @@ const getEVMProvider = (): EVMProvider | null => {
 // USDC has 18 decimals as native currency on Arc (like ETH)
 const USDC_DECIMALS = 18
 
-// Swap treasury address - receives USDC for silver swaps
-// In production, this would be a proper swap contract
-const SWAP_TREASURY = '0x000000000000000000000000000000000000dEaD'
+// SilverSwap contract address - deployed on Arc Testnet
+const SWAP_CONTRACT = CONTRACT_ADDRESSES.silverSwap
 
 export function useSwap() {
   // Store external provider (e.g., from Privy)
@@ -184,7 +183,7 @@ export function useSwap() {
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_TREASURY,
+            to: SWAP_CONTRACT,
             value: valueHex,
           }],
         }) as string
@@ -199,7 +198,7 @@ export function useSwap() {
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_TREASURY,
+            to: SWAP_CONTRACT,
             value: valueHex,
           }],
         }) as string
