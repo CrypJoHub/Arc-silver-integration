@@ -29,10 +29,10 @@ const SWAP_CONTRACT = CONTRACT_ADDRESSES.silverSwap
 const AGRC_CONTRACT = CONTRACT_ADDRESSES.arcSilver
 
 // Function selectors for SilverSwap contract (keccak256 first 4 bytes)
-// buyWithUSDC(uint256) - Buy silver tokens with USDC (atomic swap)
-const BUY_WITH_USDC_SELECTOR = '0x3610724e'
-// sellForUSDC(uint256) - Sell silver tokens for USDC (atomic swap)  
-const SELL_FOR_USDC_SELECTOR = '0x6c197ff5'
+// swapUsdcForSilver(uint256,uint256) - keccak256("swapUsdcForSilver(uint256,uint256)") = 0x8a1c4e0d
+const SWAP_USDC_FOR_SILVER_SELECTOR = '0x8a1c4e0d'
+// swapSilverForUsdc(uint256,uint256) - keccak256("swapSilverForUsdc(uint256,uint256)") = 0xb3f1c93d
+const SWAP_SILVER_FOR_USDC_SELECTOR = '0xb3f1c93d'
 // approve(address,uint256) - ERC20 approve for AGRC token
 const APPROVE_SELECTOR = '0x095ea7b3'
 
@@ -196,16 +196,32 @@ export function useSwap() {
         throw new Error('Please switch to Arc Testnet in MetaMask before swapping')
       }
       
+      console.log('[v0] Swap direction:', direction)
+      console.log('[v0] USDC amount:', usdcAmount, 'Silver amount:', silverAmount)
+      console.log('[v0] Swap contract:', SWAP_CONTRACT)
+      console.log('[v0] AGRC contract:', AGRC_CONTRACT)
+      
       if (direction === 'buy') {
-        // Buy silver with USDC using atomic swap via SilverSwap contract
-        // User sends USDC (native token), contract mints AGRC tokens atomically
-        // Silver never leaves vault unless USDC is confirmed received
+        // Buy silver with USDC using SilverSwap contract
+        // Contract uses USDC as ERC20 token (Arc native USDC with 18 decimals)
+        // swapUsdcForSilver(uint256 usdcAmount, uint256 minSilverOut)
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
-        const silverAmountUnits = BigInt(Math.floor(silverAmount * Math.pow(10, AGRC_DECIMALS)))
+        // Allow 1% slippage on min silver out
+        const minSilverOut = BigInt(Math.floor(silverAmount * 0.99 * Math.pow(10, AGRC_DECIMALS)))
         
-        // Encode buyWithUSDC(uint256 silverAmount) call data
-        const callData = BUY_WITH_USDC_SELECTOR + encodeUint256(silverAmountUnits)
+        console.log('[v0] USDC amount wei:', usdcAmountWei.toString())
+        console.log('[v0] Min silver out:', minSilverOut.toString())
+        
+        // Encode swapUsdcForSilver(uint256,uint256) call data
+        const callData = SWAP_USDC_FOR_SILVER_SELECTOR + 
+          encodeUint256(usdcAmountWei) + 
+          encodeUint256(minSilverOut)
+        
+        // Send as payable with USDC value (Arc native USDC gas)
         const valueHex = '0x' + usdcAmountWei.toString(16)
+        
+        console.log('[v0] Buy call data:', callData)
+        console.log('[v0] Value hex:', valueHex)
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
@@ -217,10 +233,12 @@ export function useSwap() {
           }],
         }) as string
       } else {
-        // Sell silver for USDC using atomic swap via SilverSwap contract
+        // Sell silver for USDC using SilverSwap contract
+        // swapSilverForUsdc(uint256 silverAmount, uint256 minUsdcOut)
         // First approve the SilverSwap contract to spend user's AGRC tokens
-        // Then call sellForUSDC - contract burns AGRC and sends USDC atomically
         const silverAmountUnits = BigInt(Math.floor(silverAmount * Math.pow(10, AGRC_DECIMALS)))
+        // Allow 1% slippage on min USDC out
+        const minUsdcOut = BigInt(Math.floor(usdcAmount * 0.99 * Math.pow(10, USDC_DECIMALS)))
         
         // Step 1: Approve SilverSwap contract to spend AGRC tokens
         const approveData = APPROVE_SELECTOR + 
@@ -239,8 +257,14 @@ export function useSwap() {
         // Wait for approval confirmation
         await new Promise(resolve => setTimeout(resolve, 1000))
         
-        // Step 2: Call sellForUSDC(uint256 silverAmount) on SilverSwap
-        const sellData = SELL_FOR_USDC_SELECTOR + encodeUint256(silverAmountUnits)
+        // Step 2: Call swapSilverForUsdc(uint256 silverAmount, uint256 minUsdcOut)
+        const sellData = SWAP_SILVER_FOR_USDC_SELECTOR + 
+          encodeUint256(silverAmountUnits) + 
+          encodeUint256(minUsdcOut)
+        
+        console.log('[v0] Sell call data:', sellData)
+        console.log('[v0] Silver amount units:', silverAmountUnits.toString())
+        console.log('[v0] Min USDC out:', minUsdcOut.toString())
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
