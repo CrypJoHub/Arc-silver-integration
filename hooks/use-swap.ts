@@ -181,12 +181,6 @@ export function useSwap() {
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
-        console.log('[v0] Buy swap - sending native USDC transfer')
-        console.log('[v0] From:', walletAddress)
-        console.log('[v0] To:', TREASURY_ADDRESS)
-        console.log('[v0] Value (wei):', usdcAmountWei.toString())
-        console.log('[v0] Value (hex):', valueHex)
-        
         // Simple transfer to treasury - no contract call needed
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
@@ -196,18 +190,12 @@ export function useSwap() {
             value: valueHex,
           }],
         }) as string
-        
-        console.log('[v0] Transaction submitted, hash:', txHash)
       } else {
         // Sell silver for USDC
         // For selling, we send a minimal transaction to confirm intent
         // The API will handle the balance update and USDC return
         const minTxValue = BigInt(1)
         const valueHex = '0x' + minTxValue.toString(16)
-        
-        console.log('[v0] Sell swap - sending minimal transaction')
-        console.log('[v0] From:', walletAddress)
-        console.log('[v0] To:', TREASURY_ADDRESS)
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
@@ -217,8 +205,6 @@ export function useSwap() {
             value: valueHex,
           }],
         }) as string
-        
-        console.log('[v0] Transaction submitted, hash:', txHash)
       }
       
       setAwaitingApproval(false)
@@ -234,7 +220,6 @@ export function useSwap() {
       
       // Wait for transaction confirmation
       // Arc has sub-second finality, so this should be fast
-      console.log('[v0] Waiting for transaction receipt...')
       let receipt = null
       let attempts = 0
       while (!receipt && attempts < 30) {
@@ -244,9 +229,7 @@ export function useSwap() {
           params: [txHash],
         })
         attempts++
-        console.log('[v0] Receipt poll attempt', attempts, '- receipt:', receipt ? 'found' : 'not yet')
       }
-      console.log('[v0] Final receipt:', receipt)
       
       // Call swap API to handle balance changes
       const swapResponse = await fetch('/api/swap', {
