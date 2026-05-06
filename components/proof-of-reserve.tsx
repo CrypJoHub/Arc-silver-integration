@@ -93,7 +93,7 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
                   {formatGrams(proofOfReserve.totalTokenizedSilver)}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  ASLV tokens minted
+                  AGRC tokens minted
                 </p>
               </div>
 

@@ -117,7 +117,7 @@ export default function ArcSilverApp() {
               
               <p className="mx-auto max-w-2xl text-base sm:text-lg text-gray-600 text-pretty px-4 sm:px-0">
                 Cross-chain silver-backed tokens powered by Circle CCTP. Bridge USDC from Solana to Arc 
-                and swap for ASLV tokens - each representing 1 gram of physical silver.
+                and swap for AGRC tokens - each representing 1 gram of physical silver.
               </p>
 
               <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-4 pt-2 sm:pt-4 px-4 sm:px-0">

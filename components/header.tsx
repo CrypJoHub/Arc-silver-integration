@@ -357,7 +357,7 @@ export function Header({
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">ASLV</span>
+                    <span className="text-xs text-muted-foreground">AGRC</span>
                     <span className="font-mono text-sm">
                       {(wallet.balance?.silver ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}g
                     </span>

@@ -12,7 +12,7 @@
 // Contract Addresses - Arc Testnet
 // Official Arc Testnet contract addresses from docs.arc.network
 export const CONTRACT_ADDRESSES = {
-  // ArcSilver ERC-20 Token (ASLV) - Deployed on Arc Testnet
+  // ArcSilver ERC-20 Token (AGRC) - Deployed on Arc Testnet
   arcSilver: '0x132701a122d105bceA031B3Be226AfAF90Eea096',
   
   // SilverSwap Exchange - Deployed on Arc Testnet
