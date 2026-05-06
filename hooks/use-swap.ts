@@ -175,19 +175,23 @@ export function useSwap() {
         throw new Error('Please switch to Arc Testnet in MetaMask before swapping')
       }
       
+      // Gas limit for simple transfers (21000 is standard for ETH/native token transfers)
+      const gasLimit = '0x5208' // 21000 in hex
+      
       if (direction === 'buy') {
         // Buy silver with USDC - send native USDC to treasury
         // Arc uses USDC as native gas token, so we send value directly
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
-        // Simple transfer to treasury - no contract call needed
+        // Simple transfer to treasury with explicit gas limit
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
             to: TREASURY_ADDRESS,
             value: valueHex,
+            gas: gasLimit,
           }],
         }) as string
       } else {
@@ -203,6 +207,7 @@ export function useSwap() {
             from: walletAddress,
             to: TREASURY_ADDRESS,
             value: valueHex,
+            gas: gasLimit,
           }],
         }) as string
       }
