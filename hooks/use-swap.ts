@@ -21,8 +21,30 @@ const getEVMProvider = (): EVMProvider | null => {
 // USDC has 18 decimals as native currency on Arc (like ETH)
 const USDC_DECIMALS = 18
 
+// AGRC (ArcSilver) has 4 decimals (0.0001g precision)
+const AGRC_DECIMALS = 4
+
 // SilverSwap contract address - deployed on Arc Testnet
 const SWAP_CONTRACT = CONTRACT_ADDRESSES.silverSwap
+const AGRC_CONTRACT = CONTRACT_ADDRESSES.arcSilver
+
+// Function selectors for SilverSwap contract (keccak256 first 4 bytes)
+// buyWithUSDC(uint256) - Buy silver tokens with USDC (atomic swap)
+const BUY_WITH_USDC_SELECTOR = '0x3610724e'
+// sellForUSDC(uint256) - Sell silver tokens for USDC (atomic swap)  
+const SELL_FOR_USDC_SELECTOR = '0x6c197ff5'
+// approve(address,uint256) - ERC20 approve for AGRC token
+const APPROVE_SELECTOR = '0x095ea7b3'
+
+// Encode uint256 parameter for contract call
+const encodeUint256 = (value: bigint): string => {
+  return value.toString(16).padStart(64, '0')
+}
+
+// Encode address parameter for contract call
+const encodeAddress = (address: string): string => {
+  return address.toLowerCase().replace('0x', '').padStart(64, '0')
+}
 
 export function useSwap() {
   // Store external provider (e.g., from Privy)
@@ -175,8 +197,14 @@ export function useSwap() {
       }
       
       if (direction === 'buy') {
-        // Buy silver with USDC - send USDC to treasury
+        // Buy silver with USDC using atomic swap via SilverSwap contract
+        // User sends USDC (native token), contract mints AGRC tokens atomically
+        // Silver never leaves vault unless USDC is confirmed received
         const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
+        const silverAmountUnits = BigInt(Math.floor(silverAmount * Math.pow(10, AGRC_DECIMALS)))
+        
+        // Encode buyWithUSDC(uint256 silverAmount) call data
+        const callData = BUY_WITH_USDC_SELECTOR + encodeUint256(silverAmountUnits)
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
         txHash = await ethereum.request({
@@ -185,21 +213,41 @@ export function useSwap() {
             from: walletAddress,
             to: SWAP_CONTRACT,
             value: valueHex,
+            data: callData,
           }],
         }) as string
       } else {
-        // Sell silver for USDC - this is handled by the API
-        // We send a minimal transaction to confirm the swap intent
-        // The API will deduct silver and credit USDC
-        const minTxValue = BigInt(1) // Minimal wei to confirm intent
-        const valueHex = '0x' + minTxValue.toString(16)
+        // Sell silver for USDC using atomic swap via SilverSwap contract
+        // First approve the SilverSwap contract to spend user's AGRC tokens
+        // Then call sellForUSDC - contract burns AGRC and sends USDC atomically
+        const silverAmountUnits = BigInt(Math.floor(silverAmount * Math.pow(10, AGRC_DECIMALS)))
+        
+        // Step 1: Approve SilverSwap contract to spend AGRC tokens
+        const approveData = APPROVE_SELECTOR + 
+          encodeAddress(SWAP_CONTRACT) + 
+          encodeUint256(silverAmountUnits)
+        
+        await ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{
+            from: walletAddress,
+            to: AGRC_CONTRACT,
+            data: approveData,
+          }],
+        })
+        
+        // Wait for approval confirmation
+        await new Promise(resolve => setTimeout(resolve, 1000))
+        
+        // Step 2: Call sellForUSDC(uint256 silverAmount) on SilverSwap
+        const sellData = SELL_FOR_USDC_SELECTOR + encodeUint256(silverAmountUnits)
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
             to: SWAP_CONTRACT,
-            value: valueHex,
+            data: sellData,
           }],
         }) as string
       }

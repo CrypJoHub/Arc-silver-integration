@@ -1,22 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { ARC_TESTNET } from '@/lib/contracts'
-import { createClient } from '@supabase/supabase-js'
+import { ARC_TESTNET, CONTRACT_ADDRESSES } from '@/lib/contracts'
 
-// Create Supabase client for API routes
-function getSupabaseClient() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  
-  if (!supabaseUrl || !supabaseKey) {
-    return null
+// AGRC token has 4 decimals
+const AGRC_DECIMALS = 4
+
+// ERC20 balanceOf selector
+const BALANCE_OF_SELECTOR = '0x70a08231'
+
+// Encode address for contract call
+const encodeAddress = (address: string): string => {
+  return address.toLowerCase().replace('0x', '').padStart(64, '0')
+}
+
+// Fetch AGRC balance from blockchain
+async function fetchOnChainBalance(walletAddress: string): Promise<number> {
+  try {
+    const callData = BALANCE_OF_SELECTOR + encodeAddress(walletAddress)
+    
+    const response = await fetch(ARC_TESTNET.rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'eth_call',
+        params: [{
+          to: CONTRACT_ADDRESSES.arcSilver,
+          data: callData,
+        }, 'latest'],
+      }),
+    })
+    
+    const data = await response.json()
+    
+    if (data.result && data.result !== '0x') {
+      const balance = parseInt(data.result, 16) / Math.pow(10, AGRC_DECIMALS)
+      return balance
+    }
+    
+    return 0
+  } catch (error) {
+    console.error('Error fetching on-chain balance:', error)
+    return 0
   }
-  
-  return createClient(supabaseUrl, supabaseKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
 }
 
 // Verify a transaction on Arc Testnet
@@ -57,7 +83,7 @@ async function verifyArcTransaction(txHash: string, expectedFrom: string): Promi
   }
 }
 
-// GET endpoint to fetch silver balance
+// GET endpoint to fetch silver balance from blockchain
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const address = searchParams.get('address')
@@ -66,31 +92,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Address required' }, { status: 400 })
   }
 
-  const normalizedAddress = address.toLowerCase()
-  
   try {
-    const supabase = getSupabaseClient()
-    
-    if (!supabase) {
-      return NextResponse.json({
-        success: true,
-        address,
-        silverBalance: 0,
-      })
-    }
-    
-    const { data, error } = await supabase
-      .from('silver_balances')
-      .select('balance')
-      .eq('wallet_address', normalizedAddress)
-      .single()
-    
-    if (error && error.code !== 'PGRST116') {
-      // PGRST116 is "no rows returned" - that's OK, balance is 0
-      console.error('Supabase error:', error)
-    }
-    
-    const silverBalance = data?.balance ? parseFloat(data.balance) : 0
+    // Fetch balance directly from AGRC contract on Arc Testnet
+    const silverBalance = await fetchOnChainBalance(address)
 
     return NextResponse.json({
       success: true,
@@ -107,16 +111,27 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// POST endpoint to process swap (buy or sell silver)
+// POST endpoint to verify swap transaction
+// All balance changes happen on-chain via SilverSwap atomic swap contract
+// This endpoint just verifies the transaction was successful
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { txHash, walletAddress, usdcAmount, silverAmount, pricePerGram, direction = 'buy' } = body
+    const { txHash, walletAddress, usdcAmount, silverAmount, pricePerGram, direction = 'buy', apiOnly = false } = body
 
     if (!txHash || !walletAddress || !usdcAmount || !silverAmount) {
       return NextResponse.json({ 
         success: false, 
         error: 'Missing required fields' 
+      }, { status: 400 })
+    }
+
+    // For API-only mode (Privy users without embedded wallet), we can't do on-chain swaps
+    // Return error indicating they need a proper wallet
+    if (apiOnly) {
+      return NextResponse.json({ 
+        success: false, 
+        error: 'On-chain wallet required for swaps. Please use MetaMask or enable Privy embedded wallet.' 
       }, { status: 400 })
     }
 
@@ -126,69 +141,12 @@ export async function POST(request: NextRequest) {
     if (!isValid) {
       return NextResponse.json({ 
         success: false, 
-        error: 'Transaction verification failed' 
+        error: 'Transaction verification failed. Please wait for confirmation and try again.' 
       }, { status: 400 })
     }
 
-    const normalizedAddress = walletAddress.toLowerCase()
-    const supabase = getSupabaseClient()
-    
-    if (!supabase) {
-      // Return success but indicate balance not persisted
-      return NextResponse.json({
-        success: true,
-        txHash,
-        walletAddress,
-        usdcAmount,
-        silverAmount,
-        pricePerGram,
-        direction,
-        newSilverBalance: silverAmount,
-        warning: 'Database not configured - balance not persisted',
-      })
-    }
-    
-    // Get current balance
-    const { data: existingData } = await supabase
-      .from('silver_balances')
-      .select('balance')
-      .eq('wallet_address', normalizedAddress)
-      .single()
-    
-    const currentBalance = existingData?.balance ? parseFloat(existingData.balance) : 0
-    let newBalance: number
-
-    if (direction === 'buy') {
-      // Buy silver with USDC - credit silver balance
-      newBalance = currentBalance + silverAmount
-    } else {
-      // Sell silver for USDC - deduct silver balance
-      if (currentBalance < silverAmount) {
-        return NextResponse.json({ 
-          success: false, 
-          error: `Insufficient silver balance. Have ${currentBalance.toFixed(4)}g, need ${silverAmount.toFixed(4)}g` 
-        }, { status: 400 })
-      }
-      newBalance = currentBalance - silverAmount
-    }
-    
-    // Upsert the balance
-    const { error: upsertError } = await supabase
-      .from('silver_balances')
-      .upsert({
-        wallet_address: normalizedAddress,
-        balance: newBalance,
-      }, {
-        onConflict: 'wallet_address',
-      })
-    
-    if (upsertError) {
-      console.error('Supabase upsert error:', upsertError)
-      return NextResponse.json({
-        success: false,
-        error: 'Failed to update balance',
-      }, { status: 500 })
-    }
+    // Fetch new balance from blockchain after swap
+    const newSilverBalance = await fetchOnChainBalance(walletAddress)
 
     return NextResponse.json({
       success: true,
@@ -198,12 +156,15 @@ export async function POST(request: NextRequest) {
       silverAmount,
       pricePerGram,
       direction,
-      newSilverBalance: newBalance,
+      newSilverBalance,
+      message: direction === 'buy' 
+        ? 'AGRC tokens minted successfully via atomic swap' 
+        : 'AGRC tokens burned and USDC returned via atomic swap',
     })
   } catch (error) {
     return NextResponse.json({
       success: false,
-      error: error instanceof Error ? error.message : 'Swap processing failed',
+      error: error instanceof Error ? error.message : 'Swap verification failed',
     }, { status: 500 })
   }
 }
