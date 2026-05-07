@@ -4,13 +4,13 @@ import { useState, useEffect, useCallback } from 'react'
 import type { VaultStats, ProofOfReserve, VaultLocation } from '@/lib/types'
 import { CONTRACT_ADDRESSES, ARC_TESTNET } from '@/lib/contracts'
 
-// Max supply constant (250,000 AGRC = 250,000 grams of silver)
+// Max supply constant (250,000 ASLV = 250,000 grams of silver)
 const MAX_SUPPLY = 250000
 
 // Fetch on-chain data from Arc Testnet
 async function fetchOnChainData() {
   try {
-    // Fetch total supply of AGRC from the contract
+    // Fetch total supply of ASLV from the contract
     const totalSupplyCall = await fetch(ARC_TESTNET.rpcUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

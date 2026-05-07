@@ -126,7 +126,7 @@ function generateSimulatedTransaction(index: number): Transaction {
     hash: `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`,
     type,
     amount: Math.floor(Math.random() * 5000) + 100,
-    token: type === 'bridge' ? 'USDC' : Math.random() > 0.5 ? 'USDC' : 'AGRC',
+    token: type === 'bridge' ? 'USDC' : Math.random() > 0.5 ? 'USDC' : 'ASLV',
     status: 'completed',
     timestamp: Date.now() - (index * 2500),
     finality: Math.floor(Math.random() * 300) + 150,

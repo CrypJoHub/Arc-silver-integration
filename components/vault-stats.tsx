@@ -127,7 +127,7 @@ export function VaultStats({
           <div className="rounded-lg border border-border/30 bg-muted/30 p-4 space-y-2">
             <div className="flex items-center gap-2 font-mono text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
               <Coins className="h-3 w-3" />
-              AGRC Supply
+              ASLV Supply
             </div>
             <div className="font-mono text-2xl font-bold tabular-nums">
               {(stats.tokensMinted / 1000).toFixed(2)}K

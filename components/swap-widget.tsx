@@ -17,7 +17,6 @@ interface SwapWidgetProps {
   wallet: WalletState
   pricePerGram: number
   isLoading: boolean
-  awaitingApproval?: boolean
   currentSwap: SwapTransaction | null
   onCalculateSilver: (usdcAmount: number, pricePerGram: number) => number
   onExecuteSwap: (usdcAmount: number, pricePerGram: number, direction: 'buy' | 'sell') => Promise<SwapTransaction>
@@ -30,7 +29,6 @@ export function SwapWidget({
   wallet,
   pricePerGram,
   isLoading,
-  awaitingApproval = false,
   currentSwap,
   onCalculateSilver,
   onExecuteSwap,
@@ -166,7 +164,7 @@ export function SwapWidget({
               Swap for Silver
             </CardTitle>
             <CardDescription className="mt-1">
-              Exchange USDC for AGRC tokens on Arc
+              Exchange USDC for ASLV tokens on Arc
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-success/10 px-3 py-1.5">
@@ -179,41 +177,6 @@ export function SwapWidget({
       </CardHeader>
 
       <CardContent className="p-6 space-y-6">
-        {/* Awaiting Wallet Approval */}
-        {awaitingApproval && (
-          <div className="rounded-lg border border-orange-500/30 bg-orange-50 p-4 space-y-4">
-            <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 text-orange-600 animate-spin" />
-              <div className="flex-1">
-                <p className="font-medium text-orange-800">Confirm in MetaMask</p>
-                <p className="text-sm text-orange-700 mt-1">
-                  A signature request has been sent to your wallet
-                </p>
-              </div>
-            </div>
-            
-            {/* Transaction Summary */}
-            <div className="rounded-lg border border-orange-200 bg-white p-3 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">You Pay</span>
-                <span className="font-mono font-medium">${usdcAmount} USDC</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">You Receive</span>
-                <span className="font-mono font-medium text-green-600">{silverAmount}g AGRC</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Price</span>
-                <span className="font-mono">${pricePerGram.toFixed(4)}/g</span>
-              </div>
-            </div>
-            
-            <p className="text-center font-mono text-xs text-orange-600">
-              Please check your MetaMask wallet extension and sign the message
-            </p>
-          </div>
-        )}
-
         {/* Success Message */}
         {showSuccess && currentSwap?.status === 'completed' && (
           <div className="rounded-lg border border-success/30 bg-success/5 p-4 space-y-2">
@@ -300,7 +263,7 @@ export function SwapWidget({
                       <div className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center">
                         <span className="text-[10px] font-bold text-primary">Ag</span>
                       </div>
-                      <span className="text-sm font-medium">AGRC</span>
+                      <span className="text-sm font-medium">ASLV</span>
                     </>
                   )}
                 </div>
@@ -347,7 +310,7 @@ export function SwapWidget({
                       <div className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center">
                         <span className="text-[10px] font-bold text-primary">Ag</span>
                       </div>
-                      <span className="text-sm font-medium">AGRC</span>
+                      <span className="text-sm font-medium">ASLV</span>
                     </>
                   ) : (
                     <>
@@ -368,7 +331,7 @@ export function SwapWidget({
           <div className="rounded-lg border border-border/30 bg-muted/20 p-3 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Price</span>
-              <span className="font-mono">1g AGRC = ${pricePerGram.toFixed(4)} USDC</span>
+              <span className="font-mono">1g ASLV = ${pricePerGram.toFixed(4)} USDC</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Swap Fee</span>
@@ -384,15 +347,10 @@ export function SwapWidget({
         {/* Swap Button */}
         <Button
           className="w-full h-12 text-base font-medium"
-          disabled={!canSwap || isLoading || awaitingApproval}
+          disabled={!canSwap || isLoading}
           onClick={handleSwap}
         >
-          {awaitingApproval ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Confirm in Wallet...
-            </>
-          ) : isLoading ? (
+          {isLoading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               Processing...
@@ -406,7 +364,7 @@ export function SwapWidget({
           ) : direction === 'buy' && parseFloat(usdcAmount) > wallet.balance.usdc ? (
             'Insufficient USDC'
           ) : direction === 'sell' && parseFloat(silverAmount) > wallet.balance.silver ? (
-            'Insufficient AGRC'
+            'Insufficient ASLV'
           ) : (
             direction === 'buy' ? 'Buy Silver' : 'Sell Silver'
           )}

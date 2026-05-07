@@ -54,7 +54,7 @@ export default function DocsPage() {
             Arc Silver
           </h1>
           <p className="text-lg sm:text-xl text-gray-600 max-w-2xl mx-auto">
-            Bridge USDC from Solana to Arc Network and swap for AGRC silver-backed tokens. 
+            Bridge USDC from Solana to Arc Network and swap for ASLV silver-backed tokens. 
             Real silver. Real ownership. Blockchain verified.
           </p>
         </section>
@@ -78,7 +78,7 @@ export default function DocsPage() {
               <p className="text-gray-600 leading-relaxed text-lg mt-4">
                 Our platform leverages Arc Network&apos;s infrastructure to provide instant, low-cost 
                 transactions while maintaining full transparency through on-chain proof of reserves. 
-                Every AGRC token is backed 1:1 by physical silver stored in audited vaults worldwide.
+                Every ASLV token is backed 1:1 by physical silver stored in audited vaults worldwide.
               </p>
             </CardContent>
           </Card>
@@ -122,7 +122,7 @@ export default function DocsPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-gray-600 text-sm">
-                  Instantly swap USDC for AGRC tokens backed by physical silver. Real-time pricing 
+                  Instantly swap USDC for ASLV tokens backed by physical silver. Real-time pricing 
                   based on live silver spot rates with minimal spreads.
                 </p>
               </CardContent>
@@ -240,9 +240,9 @@ export default function DocsPage() {
                   3
                 </div>
                 <div>
-                  <h3 className="font-semibold text-gray-900">Swap for AGRC</h3>
+                  <h3 className="font-semibold text-gray-900">Swap for ASLV</h3>
                   <p className="text-gray-600 mt-1">
-                    Use your USDC on Arc Network to purchase AGRC tokens. Each token represents 1 gram 
+                    Use your USDC on Arc Network to purchase ASLV tokens. Each token represents 1 gram 
                     of physical silver stored in our audited vaults.
                   </p>
                 </div>
@@ -255,7 +255,7 @@ export default function DocsPage() {
                 <div>
                   <h3 className="font-semibold text-gray-900">Hold or Trade</h3>
                   <p className="text-gray-600 mt-1">
-                    Hold your AGRC as a silver investment or trade back to USDC anytime. Your silver 
+                    Hold your ASLV as a silver investment or trade back to USDC anytime. Your silver 
                     ownership is verified on-chain through our proof of reserve system.
                   </p>
                 </div>
@@ -281,7 +281,7 @@ export default function DocsPage() {
                 </div>
                 <h3 className="font-semibold text-gray-900">100% Backed</h3>
                 <p className="text-sm text-gray-600">
-                  Every AGRC token is fully backed by physical silver in audited vaults
+                  Every ASLV token is fully backed by physical silver in audited vaults
                 </p>
               </CardContent>
             </Card>
@@ -331,7 +331,7 @@ export default function DocsPage() {
                   </tr>
                   <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">Symbol</td>
-                    <td className="px-6 py-4 text-gray-600">AGRC</td>
+                    <td className="px-6 py-4 text-gray-600">ASLV</td>
                   </tr>
                   <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">Network</td>
@@ -343,14 +343,14 @@ export default function DocsPage() {
                   </tr>
                   <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">Backing</td>
-                    <td className="px-6 py-4 text-gray-600">1 AGRC = 1 gram physical silver</td>
+                    <td className="px-6 py-4 text-gray-600">1 ASLV = 1 gram physical silver</td>
                   </tr>
                   <tr className="hover:bg-gray-50">
                     <td className="px-6 py-4 font-medium text-gray-900">Gas Token</td>
                     <td className="px-6 py-4 text-gray-600">USDC (native)</td>
                   </tr>
                   <tr className="hover:bg-gray-50">
-                    <td className="px-6 py-4 font-medium text-gray-900">AGRC Contract</td>
+                    <td className="px-6 py-4 font-medium text-gray-900">ASLV Contract</td>
                     <td className="px-6 py-4 font-mono text-xs text-gray-600 break-all">
                       <a 
                         href="https://testnet.arcscan.app/address/0x132701a122d105bceA031B3Be226AfAF90Eea096" 
@@ -445,9 +445,9 @@ export default function DocsPage() {
           <div className="space-y-4">
             <Card className="border-gray-200 bg-white">
               <CardContent className="p-5">
-                <h3 className="font-semibold text-gray-900">What is AGRC?</h3>
+                <h3 className="font-semibold text-gray-900">What is ASLV?</h3>
                 <p className="text-gray-600 mt-2 text-sm">
-                  AGRC (Arc Silver) is a silver-backed token where each token represents 1 gram of 
+                  ASLV (Arc Silver) is a silver-backed token where each token represents 1 gram of 
                   physical silver stored in audited vaults. It allows you to own and trade silver 
                   on the blockchain without the hassles of physical storage.
                 </p>
@@ -466,10 +466,10 @@ export default function DocsPage() {
             
             <Card className="border-gray-200 bg-white">
               <CardContent className="p-5">
-                <h3 className="font-semibold text-gray-900">Can I redeem AGRC for physical silver?</h3>
+                <h3 className="font-semibold text-gray-900">Can I redeem ASLV for physical silver?</h3>
                 <p className="text-gray-600 mt-2 text-sm">
                   Physical redemption is planned for future releases. Currently, you can always sell 
-                  AGRC back to USDC at the current market rate. The silver backing remains in secure 
+                  ASLV back to USDC at the current market rate. The silver backing remains in secure 
                   vaults until redemption features are available.
                 </p>
               </CardContent>

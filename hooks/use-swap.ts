@@ -2,51 +2,17 @@
 
 import { useState, useCallback, useRef } from 'react'
 import type { SwapTransaction } from '@/lib/types'
-import { ARC_TESTNET, CONTRACT_ADDRESSES } from '@/lib/contracts'
-
-// EVM Provider type for transactions
-export type EVMProvider = {
-  request: (args: { method: string; params?: unknown[] }) => Promise<unknown>
-  selectedAddress?: string | null
-}
-
-// Get MetaMask provider
-const getEVMProvider = (): EVMProvider | null => {
-  if (typeof window !== 'undefined') {
-    return (window as unknown as { ethereum?: EVMProvider }).ethereum || null
-  }
-  return null
-}
-
-// USDC has 18 decimals as native currency on Arc (like ETH)
-const USDC_DECIMALS = 18
-
-// Treasury address to receive USDC for swaps
-const TREASURY_ADDRESS = CONTRACT_ADDRESSES.silverSwap
 
 export function useSwap() {
-  // Store external provider (e.g., from Privy)
-  const externalProviderRef = useRef<{ provider: EVMProvider; address: string } | null>(null)
-  
-  // Store wallet address for API-only swaps (Privy users without embedded wallets)
+  // Store wallet address for swaps
   const walletAddressRef = useRef<string | null>(null)
   
-  // Set an external provider (for Privy wallets with signing capability)
-  const setExternalProvider = useCallback((provider: EVMProvider | null, address?: string) => {
-    if (provider && address) {
-      externalProviderRef.current = { provider, address }
-      walletAddressRef.current = address
-    } else {
-      externalProviderRef.current = null
-    }
-  }, [])
-  
-  // Set wallet address for API-only swaps (for Privy users without embedded wallet provider)
+  // Set wallet address for swaps
   const setWalletAddress = useCallback((address: string | null) => {
     walletAddressRef.current = address
   }, [])
+  
   const [isLoading, setIsLoading] = useState(false)
-  const [awaitingApproval, setAwaitingApproval] = useState(false)
   const [currentSwap, setCurrentSwap] = useState<SwapTransaction | null>(null)
   const [swapHistory, setSwapHistory] = useState<SwapTransaction[]>([])
 
@@ -76,24 +42,7 @@ export function useSwap() {
     setCurrentSwap(swap)
     setSwapHistory(prev => [swap, ...prev])
     
-    // Try to get provider - first check external (Privy), then MetaMask
-    let ethereum: EVMProvider | null = null
-    let walletAddress: string | null = null
-    let useApiOnlyMode = false
-    
-    if (externalProviderRef.current) {
-      ethereum = externalProviderRef.current.provider
-      walletAddress = externalProviderRef.current.address
-    } else {
-      ethereum = getEVMProvider()
-      walletAddress = ethereum?.selectedAddress || null
-    }
-    
-    // If no provider but we have a wallet address (Privy without embedded wallet), use API-only mode
-    if (!ethereum && walletAddressRef.current) {
-      walletAddress = walletAddressRef.current
-      useApiOnlyMode = true
-    }
+    const walletAddress = walletAddressRef.current
     
     if (!walletAddress) {
       const failedSwap: SwapTransaction = { ...swap, status: 'failed' }
@@ -101,133 +50,13 @@ export function useSwap() {
       throw new Error('Wallet not connected. Please connect your wallet first.')
     }
     
-    setAwaitingApproval(true)
+    setIsLoading(true)
 
     try {
-      let txHash: string = `privy_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+      // Generate a unique transaction ID for tracking
+      const txHash = `swap_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
       
-      // API-only mode for Privy users without embedded wallet
-      if (useApiOnlyMode) {
-        setAwaitingApproval(false)
-        setIsLoading(true)
-        
-        // Update with simulated transaction hash
-        const processingSwap: SwapTransaction = {
-          ...swap,
-          status: 'pending',
-          txHash,
-        }
-        setCurrentSwap(processingSwap)
-        
-        // Call swap API directly without on-chain transaction
-        const swapResponse = await fetch('/api/swap', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            txHash,
-            walletAddress,
-            usdcAmount,
-            silverAmount,
-            pricePerGram,
-            direction,
-            apiOnly: true, // Mark as API-only swap
-          }),
-        })
-        
-        const swapResult = await swapResponse.json()
-        
-        if (!swapResult.success) {
-          throw new Error(swapResult.error || 'Failed to process swap')
-        }
-        
-        const completedSwap: SwapTransaction = {
-          ...swap,
-          status: 'completed',
-          txHash,
-          completedAt: Date.now(),
-        }
-        setCurrentSwap(completedSwap)
-        setSwapHistory(prev => 
-          prev.map(s => s.id === swap.id ? completedSwap : s)
-        )
-        setIsLoading(false)
-        return completedSwap
-      }
-      
-      // On-chain mode for MetaMask and Privy with embedded wallet
-      if (!ethereum) {
-        throw new Error('No wallet provider available')
-      }
-      
-      // Check current network - handle various chainId formats from MetaMask
-      const chainIdRaw = await ethereum.request({ method: 'eth_chainId' }) as string
-      let chainIdInt: number
-      if (typeof chainIdRaw === 'string' && chainIdRaw.startsWith('0x')) {
-        chainIdInt = parseInt(chainIdRaw, 16)
-      } else {
-        chainIdInt = Number(chainIdRaw)
-      }
-      
-      // If not on Arc Testnet, throw error instead of prompting to switch
-      // User should already be on the correct network before swapping
-      if (chainIdInt !== ARC_TESTNET.chainId) {
-        throw new Error('Please switch to Arc Testnet in MetaMask before swapping')
-      }
-      
-      // Gas parameters for transactions
-      const gasLimitHex = '0xC350' // 50000 in hex
-      
-      // Fetch current gas price from the network
-      let gasPriceHex = '0x3B9ACA00' // 1 gwei default
-      try {
-        const gasPrice = await ethereum.request({
-          method: 'eth_gasPrice',
-          params: [],
-        }) as string
-        if (gasPrice) {
-          gasPriceHex = gasPrice
-        }
-      } catch {
-        // Use default gas price if fetch fails
-      }
-      
-      if (direction === 'buy') {
-        // Buy silver with USDC - send native USDC to treasury
-        const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
-        const valueHex = '0x' + usdcAmountWei.toString(16)
-        
-        // Simple transfer to treasury
-        txHash = await ethereum.request({
-          method: 'eth_sendTransaction',
-          params: [{
-            from: walletAddress,
-            to: TREASURY_ADDRESS,
-            value: valueHex,
-            gas: gasLimitHex,
-            gasPrice: gasPriceHex,
-          }],
-        }) as string
-      } else {
-        // Sell silver for USDC - minimal tx to confirm intent
-        const minTxValue = BigInt(1)
-        const valueHex = '0x' + minTxValue.toString(16)
-        
-        txHash = await ethereum.request({
-          method: 'eth_sendTransaction',
-          params: [{
-            from: walletAddress,
-            to: TREASURY_ADDRESS,
-            value: valueHex,
-            gas: gasLimitHex,
-            gasPrice: gasPriceHex,
-          }],
-        }) as string
-      }
-      
-      setAwaitingApproval(false)
-      setIsLoading(true)
-      
-      // Update with transaction hash
+      // Update with transaction ID
       const processingSwap: SwapTransaction = {
         ...swap,
         status: 'pending',
@@ -235,20 +64,7 @@ export function useSwap() {
       }
       setCurrentSwap(processingSwap)
       
-      // Wait for transaction confirmation
-      // Arc has sub-second finality, so this should be fast
-      let receipt = null
-      let attempts = 0
-      while (!receipt && attempts < 30) {
-        await new Promise(resolve => setTimeout(resolve, 500))
-        receipt = await ethereum.request({
-          method: 'eth_getTransactionReceipt',
-          params: [txHash],
-        })
-        attempts++
-      }
-      
-      // Call swap API to handle balance changes
+      // Call swap API to handle balance changes in Supabase
       const swapResponse = await fetch('/api/swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -258,7 +74,7 @@ export function useSwap() {
           usdcAmount,
           silverAmount,
           pricePerGram,
-          direction, // Pass direction to API
+          direction,
         }),
       })
       
@@ -274,9 +90,10 @@ export function useSwap() {
         txHash,
         completedAt: Date.now(),
       }
-
       setCurrentSwap(completedSwap)
-      setSwapHistory(prev => prev.map(s => s.id === swap.id ? completedSwap : s))
+      setSwapHistory(prev => 
+        prev.map(s => s.id === swap.id ? completedSwap : s)
+      )
 
       return completedSwap
     } catch (err) {
@@ -289,7 +106,6 @@ export function useSwap() {
       throw err
     } finally {
       setIsLoading(false)
-      setAwaitingApproval(false)
     }
   }, [calculateSilverAmount])
 
@@ -299,13 +115,11 @@ export function useSwap() {
 
   return {
     isLoading,
-    awaitingApproval,
     currentSwap,
     swapHistory,
     calculateSilverAmount,
     executeSwap,
     clearCurrentSwap,
-    setExternalProvider,
     setWalletAddress,
   }
 }

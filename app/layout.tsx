@@ -17,8 +17,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: 'Arc Silver | Cross-Chain Silver Bridge',
-  description: 'Bridge USDC from Solana to Arc and swap for AGRC silver-backed tokens. Sub-second finality with proof of reserve verification.',
-  keywords: ['silver', 'crypto', 'bridge', 'solana', 'arc', 'USDC', 'precious metals', 'DeFi', 'AGRC'],
+  description: 'Bridge USDC from Solana to Arc and swap for ASLV silver-backed tokens. Sub-second finality with proof of reserve verification.',
+  keywords: ['silver', 'crypto', 'bridge', 'solana', 'arc', 'USDC', 'precious metals', 'DeFi', 'ASLV'],
   authors: [{ name: 'Arc Silver' }],
   generator: 'v0.app',
   icons: {
