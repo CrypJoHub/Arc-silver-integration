@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react'
 import type { SwapTransaction } from '@/lib/types'
+import { ARC_TESTNET } from '@/lib/contracts'
 
 // EVM Provider type for transactions
 export type EVMProvider = {
@@ -16,6 +17,13 @@ const getEVMProvider = (): EVMProvider | null => {
   }
   return null
 }
+
+// USDC has 18 decimals as native currency on Arc (like ETH)
+const USDC_DECIMALS = 18
+
+// Treasury address to receive USDC for swaps
+// This is a dedicated wallet address for collecting swap payments
+const TREASURY_ADDRESS = '0x742d35Cc6634C0532925a3b844Bc9e7595f5bE21'
 
 export function useSwap() {
   const [isLoading, setIsLoading] = useState(false)
@@ -98,23 +106,125 @@ export function useSwap() {
     setAwaitingApproval(true)
 
     try {
-      const txHash = `swap_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+      let txHash: string
       
-      // Simulate wallet confirmation prompt with a small delay
-      await new Promise(resolve => setTimeout(resolve, 1500))
-      
-      setAwaitingApproval(false)
-      setIsLoading(true)
-      
-      // Update with transaction ID
-      const processingSwap: SwapTransaction = {
-        ...swap,
-        status: 'pending',
-        txHash,
+      // Check if we have a wallet provider for on-chain transactions
+      if (ethereum && !useApiOnlyMode) {
+        // On-chain mode: Send actual blockchain transaction
+        
+        // Check current network
+        const chainIdRaw = await ethereum.request({ method: 'eth_chainId' }) as string
+        const chainIdInt = typeof chainIdRaw === 'string' && chainIdRaw.startsWith('0x') 
+          ? parseInt(chainIdRaw, 16) 
+          : Number(chainIdRaw)
+        
+        // Switch to Arc Testnet if not already on it
+        if (chainIdInt !== ARC_TESTNET.chainId) {
+          try {
+            await ethereum.request({
+              method: 'wallet_switchEthereumChain',
+              params: [{ chainId: ARC_TESTNET.chainIdHex }],
+            })
+          } catch (switchError: unknown) {
+            if ((switchError as { code?: number })?.code === 4902) {
+              await ethereum.request({
+                method: 'wallet_addEthereumChain',
+                params: [{
+                  chainId: ARC_TESTNET.chainIdHex,
+                  chainName: ARC_TESTNET.name,
+                  nativeCurrency: ARC_TESTNET.nativeCurrency,
+                  rpcUrls: [ARC_TESTNET.rpcUrl],
+                  blockExplorerUrls: [ARC_TESTNET.blockExplorer],
+                }],
+              })
+            } else {
+              throw new Error('Please switch to Arc Testnet in your wallet')
+            }
+          }
+        }
+        
+        // Gas parameters
+        const gasLimitHex = '0x5208' // 21000 for simple transfer
+        let gasPriceHex = '0x3B9ACA00' // 1 gwei default
+        try {
+          const gasPrice = await ethereum.request({ method: 'eth_gasPrice', params: [] }) as string
+          if (gasPrice) gasPriceHex = gasPrice
+        } catch {
+          // Use default
+        }
+        
+        if (direction === 'buy') {
+          // Buy: Send USDC to treasury, receive silver (updated in Supabase)
+          const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
+          const valueHex = '0x' + usdcAmountWei.toString(16)
+          
+          // Send native USDC to treasury - this prompts wallet confirmation
+          txHash = await ethereum.request({
+            method: 'eth_sendTransaction',
+            params: [{
+              from: walletAddress,
+              to: TREASURY_ADDRESS,
+              value: valueHex,
+              gas: gasLimitHex,
+              gasPrice: gasPriceHex,
+            }],
+          }) as string
+        } else {
+          // Sell: Send minimal tx to confirm intent, USDC will be sent from treasury
+          const minValue = '0x1'
+          txHash = await ethereum.request({
+            method: 'eth_sendTransaction',
+            params: [{
+              from: walletAddress,
+              to: TREASURY_ADDRESS,
+              value: minValue,
+              gas: gasLimitHex,
+              gasPrice: gasPriceHex,
+            }],
+          }) as string
+        }
+        
+        setAwaitingApproval(false)
+        setIsLoading(true)
+        
+        // Update with transaction hash
+        const processingSwap: SwapTransaction = {
+          ...swap,
+          status: 'pending',
+          txHash,
+        }
+        setCurrentSwap(processingSwap)
+        
+        // Wait for transaction confirmation (Arc has sub-second finality)
+        let receipt = null
+        let attempts = 0
+        while (!receipt && attempts < 30) {
+          await new Promise(resolve => setTimeout(resolve, 500))
+          receipt = await ethereum.request({
+            method: 'eth_getTransactionReceipt',
+            params: [txHash],
+          })
+          attempts++
+        }
+        
+        if (!receipt) {
+          throw new Error('Transaction confirmation timeout. Please check your wallet.')
+        }
+      } else {
+        // API-only mode for wallets without provider
+        txHash = `swap_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+        setAwaitingApproval(false)
+        setIsLoading(true)
+        
+        const processingSwap: SwapTransaction = {
+          ...swap,
+          status: 'pending',
+          txHash,
+        }
+        setCurrentSwap(processingSwap)
       }
-      setCurrentSwap(processingSwap)
       
-      // Call swap API to update balances in Supabase
+      // Call swap API to update silver balance in Supabase
       const swapResponse = await fetch('/api/swap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -125,7 +235,7 @@ export function useSwap() {
           silverAmount,
           pricePerGram,
           direction,
-          apiOnly: true,
+          apiOnly: !ethereum || useApiOnlyMode,
         }),
       })
       
