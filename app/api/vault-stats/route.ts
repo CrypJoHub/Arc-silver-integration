@@ -52,20 +52,20 @@ export async function GET() {
       })
     }
     
-    // Calculate total supply from all balances + base supply
-    const totalFromBalances = data?.reduce((sum, row) => {
+    // Calculate circulating supply (sum of all wallet balances)
+    const circulatingSupply = data?.reduce((sum, row) => {
       const balance = parseFloat(row.balance) || 0
       return sum + balance
     }, 0) ?? 0
     
-    // Total supply = base supply + all swapped silver
-    const totalSupply = BASE_ASLV_SUPPLY + totalFromBalances
+    // Total supply is fixed at base supply (249,900)
+    // Circulating represents tokens held by users from this supply
+    const totalSupply = BASE_ASLV_SUPPLY
 
     return NextResponse.json({
       success: true,
       totalSupply,
-      baseSupply: BASE_ASLV_SUPPLY,
-      circulatingFromSwaps: totalFromBalances,
+      circulatingSupply,
       walletCount: data?.length ?? 0,
       lastUpdated: new Date().toISOString(),
       source: 'supabase',
