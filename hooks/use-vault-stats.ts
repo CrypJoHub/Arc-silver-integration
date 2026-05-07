@@ -6,8 +6,8 @@ import type { VaultStats, ProofOfReserve, VaultLocation } from '@/lib/types'
 // Max supply constant (250,000 ASLV = 250,000 grams of silver)
 const MAX_SUPPLY = 250000
 
-// Base ASLV supply (hardcoded starting point - max supply)
-const BASE_ASLV_SUPPLY = 250000 // 250,000 grams of silver (max supply)
+// Base ASLV supply (hardcoded starting point)
+const BASE_ASLV_SUPPLY = 249900 // 249,900 grams of silver
 
 // Fetch total ASLV supply from Supabase (sum of all silver balances)
 async function fetchTotalSupply(): Promise<{ totalSupply: number; lastUpdated: string }> {
