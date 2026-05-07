@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 
-// Base ASLV supply (hardcoded starting point before any swaps)
-const BASE_ASLV_SUPPLY = 50000 // 50,000 grams of silver initially
+// Base ASLV supply (hardcoded max supply)
+const BASE_ASLV_SUPPLY = 250000 // 250,000 grams of silver (max supply)
 
 // Create Supabase client for API routes
 function getSupabaseClient() {
