@@ -166,7 +166,7 @@ export function SwapWidget({
               Swap for Silver
             </CardTitle>
             <CardDescription className="mt-1">
-              Exchange USDC for AGRC tokens on Arc
+              Exchange USDC for ASLV tokens on Arc
             </CardDescription>
           </div>
           <div className="flex items-center gap-2 rounded-full bg-success/10 px-3 py-1.5">
@@ -185,9 +185,9 @@ export function SwapWidget({
             <div className="flex items-center gap-3">
               <Loader2 className="h-5 w-5 text-orange-600 animate-spin" />
               <div className="flex-1">
-                <p className="font-medium text-orange-800">Confirm in MetaMask</p>
+                <p className="font-medium text-orange-800">Confirm in Wallet</p>
                 <p className="text-sm text-orange-700 mt-1">
-                  A signature request has been sent to your wallet
+                  Please approve the transaction in your wallet
                 </p>
               </div>
             </div>
@@ -200,7 +200,7 @@ export function SwapWidget({
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">You Receive</span>
-                <span className="font-mono font-medium text-green-600">{silverAmount}g AGRC</span>
+                <span className="font-mono font-medium text-green-600">{silverAmount}g ASLV</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Price</span>
@@ -209,7 +209,7 @@ export function SwapWidget({
             </div>
             
             <p className="text-center font-mono text-xs text-orange-600">
-              Please check your MetaMask wallet extension and sign the message
+              Check your wallet extension and confirm the transaction
             </p>
           </div>
         )}
@@ -300,7 +300,7 @@ export function SwapWidget({
                       <div className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center">
                         <span className="text-[10px] font-bold text-primary">Ag</span>
                       </div>
-                      <span className="text-sm font-medium">AGRC</span>
+                      <span className="text-sm font-medium">ASLV</span>
                     </>
                   )}
                 </div>
@@ -347,7 +347,7 @@ export function SwapWidget({
                       <div className="h-5 w-5 rounded-full bg-primary/20 flex items-center justify-center">
                         <span className="text-[10px] font-bold text-primary">Ag</span>
                       </div>
-                      <span className="text-sm font-medium">AGRC</span>
+                      <span className="text-sm font-medium">ASLV</span>
                     </>
                   ) : (
                     <>
@@ -368,7 +368,7 @@ export function SwapWidget({
           <div className="rounded-lg border border-border/30 bg-muted/20 p-3 space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Price</span>
-              <span className="font-mono">1g AGRC = ${pricePerGram.toFixed(4)} USDC</span>
+              <span className="font-mono">1g ASLV = ${pricePerGram.toFixed(4)} USDC</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Swap Fee</span>
@@ -406,7 +406,7 @@ export function SwapWidget({
           ) : direction === 'buy' && parseFloat(usdcAmount) > wallet.balance.usdc ? (
             'Insufficient USDC'
           ) : direction === 'sell' && parseFloat(silverAmount) > wallet.balance.silver ? (
-            'Insufficient AGRC'
+            'Insufficient ASLV'
           ) : (
             direction === 'buy' ? 'Buy Silver' : 'Sell Silver'
           )}

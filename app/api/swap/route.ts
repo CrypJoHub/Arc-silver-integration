@@ -119,11 +119,11 @@ export async function POST(request: NextRequest) {
       }, { status: 400 })
     }
 
-    // For API-only mode, allow Privy users to swap
-    // The USDC transfer is handled separately
-
-    // Verify the transaction on Arc Testnet (skip for API-only mode)
-    if (!apiOnly) {
+    // Skip on-chain verification for now - balances are managed in Supabase
+    // When smart contracts are ready, enable verification by checking if txHash starts with '0x'
+    const isOnChainTx = txHash.startsWith('0x')
+    
+    if (isOnChainTx && !apiOnly) {
       const isValid = await verifyArcTransaction(txHash, walletAddress)
       
       if (!isValid) {
