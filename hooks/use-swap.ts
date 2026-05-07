@@ -22,9 +22,8 @@ const getEVMProvider = (): EVMProvider | null => {
 const USDC_DECIMALS = 18
 
 // Treasury address to receive USDC for swaps
-// This is a dedicated wallet address for collecting swap payments
-// Using a valid checksummed address format
-const TREASURY_ADDRESS = '0x000000000000000000000000000000000000dEaD'
+// This is the dedicated wallet address for collecting swap payments
+const TREASURY_ADDRESS = '0x53bf7A0373335A7Dc94EA16e31C31d383427eFF8'
 
 export function useSwap() {
   const [isLoading, setIsLoading] = useState(false)
