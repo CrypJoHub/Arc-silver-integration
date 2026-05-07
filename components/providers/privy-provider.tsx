@@ -51,19 +51,12 @@ export function PrivyClientProvider({ children }: PrivyClientProviderProps) {
         },
         // Login methods - email and social only (we handle wallet connection separately)
         loginMethods: ['email', 'google', 'twitter'],
-        // Embedded wallet configuration - create both EVM and Solana wallets on login
+        // Embedded wallet configuration - create only EVM wallets on login
         embeddedWallets: {
           ethereum: {
             createOnLogin: 'all-users',
           },
-          solana: {
-            createOnLogin: 'all-users',
-          },
         },
-        // Solana cluster configuration - use devnet by default
-        solanaClusters: [
-          { name: 'devnet', rpcUrl: 'https://api.devnet.solana.com' },
-        ],
         // Chain configuration
         defaultChain: arcTestnet,
         supportedChains: [arcTestnet],

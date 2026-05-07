@@ -18,34 +18,11 @@ const getEVMProvider = (): EVMProvider | null => {
   return null
 }
 
-// Arc native USDC has 6 decimals for ERC-20 interface compatibility
-// But as native gas token, it uses 18 decimals (like ETH)
-const USDC_NATIVE_DECIMALS = 18
+// USDC has 18 decimals as native currency on Arc (like ETH)
+const USDC_DECIMALS = 18
 
-// Silver token has 4 decimals
-const SILVER_DECIMALS = 4
-
-// SilverSwap contract address
-const SWAP_CONTRACT = CONTRACT_ADDRESSES.silverSwap
-
-// Function selectors for SilverSwapArcOptimized (payable functions for native USDC)
-// buyWithNativeUsdc(uint256 minSilverOut) payable - receives native USDC via msg.value
-const BUY_WITH_NATIVE_USDC_SELECTOR = '0x9d5c3b9a'
-// sellForNativeUsdc(uint256 silverAmount, uint256 minUsdcOut) - burns silver, returns native USDC
-const SELL_FOR_NATIVE_USDC_SELECTOR = '0x3a4f7a25'
-
-// ERC-20 approve selector for silver token
-const APPROVE_SELECTOR = '0x095ea7b3'
-
-// Encode uint256 parameter for contract call
-const encodeUint256 = (value: bigint): string => {
-  return value.toString(16).padStart(64, '0')
-}
-
-// Encode address parameter for contract call
-const encodeAddress = (address: string): string => {
-  return address.toLowerCase().replace('0x', '').padStart(64, '0')
-}
+// Treasury address to receive USDC for swaps
+const TREASURY_ADDRESS = CONTRACT_ADDRESSES.silverSwap
 
 export function useSwap() {
   // Store external provider (e.g., from Privy)
@@ -198,7 +175,6 @@ export function useSwap() {
       }
       
       // Gas parameters for transactions
-      // Use higher gas limit to ensure tx goes through (50000 for safety margin)
       const gasLimitHex = '0xC350' // 50000 in hex
       
       // Fetch current gas price from the network
@@ -215,69 +191,34 @@ export function useSwap() {
         // Use default gas price if fetch fails
       }
       
-      // Higher gas limit for contract interactions (150000)
-      const contractGasLimit = '0x249F0'
-      
       if (direction === 'buy') {
-        // Buy silver with native USDC via SilverSwapArcOptimized
-        // Native USDC uses 18 decimals (like ETH)
-        const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_NATIVE_DECIMALS)))
-        // Silver uses 4 decimals, allow 1% slippage
-        const minSilverOut = BigInt(Math.floor(silverAmount * 0.99 * Math.pow(10, SILVER_DECIMALS)))
-        
-        // buyWithNativeUsdc(uint256 minSilverOut) - payable function
-        // Send native USDC as msg.value, contract mints silver tokens
-        const swapData = BUY_WITH_NATIVE_USDC_SELECTOR + encodeUint256(minSilverOut)
+        // Buy silver with USDC - send native USDC to treasury
+        const usdcAmountWei = BigInt(Math.floor(usdcAmount * Math.pow(10, USDC_DECIMALS)))
         const valueHex = '0x' + usdcAmountWei.toString(16)
         
+        // Simple transfer to treasury
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_CONTRACT,
+            to: TREASURY_ADDRESS,
             value: valueHex,
-            data: swapData,
-            gas: contractGasLimit,
+            gas: gasLimitHex,
             gasPrice: gasPriceHex,
           }],
         }) as string
       } else {
-        // Sell silver for native USDC via SilverSwapArcOptimized
-        const silverAmountUnits = BigInt(Math.floor(silverAmount * Math.pow(10, SILVER_DECIMALS)))
-        // Allow 1% slippage on USDC out (use 6 decimals for calculation, will be returned as native)
-        const minUsdcOut = BigInt(Math.floor(usdcAmount * 0.99 * Math.pow(10, 6)))
-        
-        // Step 1: Approve SilverSwap to spend AGRC tokens
-        const approveData = APPROVE_SELECTOR + 
-          encodeAddress(SWAP_CONTRACT) + 
-          encodeUint256(silverAmountUnits)
-        
-        await ethereum.request({
-          method: 'eth_sendTransaction',
-          params: [{
-            from: walletAddress,
-            to: CONTRACT_ADDRESSES.arcSilver,
-            data: approveData,
-            gas: contractGasLimit,
-            gasPrice: gasPriceHex,
-          }],
-        })
-        
-        // Wait for approval to be mined
-        await new Promise(resolve => setTimeout(resolve, 2000))
-        
-        // Step 2: sellForNativeUsdc(uint256 silverAmount, uint256 minUsdcOut)
-        const swapData = SELL_FOR_NATIVE_USDC_SELECTOR + 
-          encodeUint256(silverAmountUnits) + 
-          encodeUint256(minUsdcOut)
+        // Sell silver for USDC - minimal tx to confirm intent
+        const minTxValue = BigInt(1)
+        const valueHex = '0x' + minTxValue.toString(16)
         
         txHash = await ethereum.request({
           method: 'eth_sendTransaction',
           params: [{
             from: walletAddress,
-            to: SWAP_CONTRACT,
-            data: swapData,
-            gas: contractGasLimit,
+            to: TREASURY_ADDRESS,
+            value: valueHex,
+            gas: gasLimitHex,
             gasPrice: gasPriceHex,
           }],
         }) as string
