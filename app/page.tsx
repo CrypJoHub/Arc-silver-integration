@@ -39,14 +39,36 @@ export default function ArcSilverApp() {
   const { authenticated: privyAuthenticated } = usePrivy()
   const { wallets: privyWallets } = useWallets()
   
-  // Set wallet address for swap transactions when wallet is connected
+  // Set Privy wallet provider for swap transactions when Privy wallet is connected
   useEffect(() => {
-    if (wallet.wallet.connected && wallet.wallet.address) {
-      swap.setWalletAddress(wallet.wallet.address)
-    } else {
-      swap.setWalletAddress(null)
+    const setupPrivyProvider = async () => {
+      if (privyAuthenticated && wallet.wallet.connected) {
+        // First, always set the wallet address for API-only mode
+        swap.setWalletAddress(wallet.wallet.address)
+        
+        // Then try to get embedded wallet provider if available
+        if (privyWallets.length > 0) {
+          const privyWallet = privyWallets[0]
+          try {
+            // Get the Ethereum provider from Privy wallet
+            const provider = await privyWallet.getEthereumProvider()
+            if (provider) {
+              swap.setExternalProvider(provider, privyWallet.address)
+            }
+          } catch (err) {
+            console.error('Failed to get Privy wallet provider, using API-only mode:', err)
+            // API-only mode will be used via setWalletAddress
+          }
+        }
+      } else if (!privyAuthenticated) {
+        // Clear provider and wallet address when Privy is not connected
+        swap.setExternalProvider(null)
+        swap.setWalletAddress(null)
+      }
     }
-  }, [wallet.wallet.connected, wallet.wallet.address, swap])
+    
+    setupPrivyProvider()
+  }, [privyAuthenticated, privyWallets, wallet.wallet.connected, wallet.wallet.address, swap])
 
   // Determine if on correct network (Arc Testnet) - use the hook's tracked state
   const isCorrectNetwork = !wallet.wallet.connected || 
@@ -182,6 +204,7 @@ export default function ArcSilverApp() {
                   wallet={wallet.wallet}
                   pricePerGram={silverPrice.pricePerGram}
                   isLoading={swap.isLoading}
+                  awaitingApproval={swap.awaitingApproval}
                   currentSwap={swap.currentSwap}
                   onCalculateSilver={swap.calculateSilverAmount}
                   onExecuteSwap={swap.executeSwap}
