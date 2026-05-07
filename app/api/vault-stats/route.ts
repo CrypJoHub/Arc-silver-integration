@@ -58,14 +58,14 @@ export async function GET() {
       return sum + balance
     }, 0) ?? 0
     
-    // Total supply is fixed at base supply (249,900)
-    // Circulating represents tokens held by users from this supply
-    const totalSupply = BASE_ASLV_SUPPLY
+    // Available supply = Base supply - circulating (reduces on each swap)
+    const totalSupply = BASE_ASLV_SUPPLY - circulatingSupply
 
     return NextResponse.json({
       success: true,
       totalSupply,
       circulatingSupply,
+      baseSupply: BASE_ASLV_SUPPLY,
       walletCount: data?.length ?? 0,
       lastUpdated: new Date().toISOString(),
       source: 'supabase',
