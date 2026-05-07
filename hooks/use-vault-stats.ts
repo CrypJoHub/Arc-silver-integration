@@ -2,57 +2,31 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import type { VaultStats, ProofOfReserve, VaultLocation } from '@/lib/types'
-import { CONTRACT_ADDRESSES, ARC_TESTNET } from '@/lib/contracts'
 
 // Max supply constant (250,000 ASLV = 250,000 grams of silver)
 const MAX_SUPPLY = 250000
 
-// Fetch on-chain data from Arc Testnet
-async function fetchOnChainData() {
+// Base ASLV supply (hardcoded starting point)
+const BASE_ASLV_SUPPLY = 50000 // 50,000 grams of silver initially in circulation
+
+// Fetch total ASLV supply from Supabase (sum of all silver balances)
+async function fetchTotalSupply(): Promise<{ totalSupply: number; lastUpdated: string }> {
   try {
-    // Fetch total supply of ASLV from the contract
-    const totalSupplyCall = await fetch(ARC_TESTNET.rpcUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'eth_call',
-        params: [{
-          to: CONTRACT_ADDRESSES.arcSilver,
-          data: '0x18160ddd', // totalSupply() selector
-        }, 'latest'],
-      }),
-    })
-    const totalSupplyData = await totalSupplyCall.json()
-    // ArcSilver uses 18 decimals (standard ERC20)
-    const totalSupply = totalSupplyData.result 
-      ? parseInt(totalSupplyData.result, 16) / 1e18 
-      : 0
-
-    // Fetch current block for timestamp
-    const blockCall = await fetch(ARC_TESTNET.rpcUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'eth_getBlockByNumber',
-        params: ['latest', false],
-      }),
-    })
-    const blockData = await blockCall.json()
-    const blockNumber = blockData.result?.number 
-      ? parseInt(blockData.result.number, 16) 
-      : 0
-    const blockTimestamp = blockData.result?.timestamp
-      ? new Date(parseInt(blockData.result.timestamp, 16) * 1000).toISOString()
-      : new Date().toISOString()
-
-    return { totalSupply, blockNumber, blockTimestamp }
+    const response = await fetch('/api/vault-stats')
+    if (!response.ok) {
+      throw new Error('Failed to fetch vault stats')
+    }
+    const data = await response.json()
+    return {
+      totalSupply: data.totalSupply ?? BASE_ASLV_SUPPLY,
+      lastUpdated: data.lastUpdated ?? new Date().toISOString(),
+    }
   } catch (error) {
-    console.error('Failed to fetch on-chain data:', error)
-    return { totalSupply: 0, blockNumber: 0, blockTimestamp: new Date().toISOString() }
+    console.error('Failed to fetch total supply:', error)
+    return { 
+      totalSupply: BASE_ASLV_SUPPLY, 
+      lastUpdated: new Date().toISOString() 
+    }
   }
 }
 
@@ -127,8 +101,8 @@ export function useVaultStats() {
     setIsLoading(true)
     
     try {
-      // Fetch real on-chain data
-      const onChainData = await fetchOnChainData()
+      // Fetch total supply from Supabase (sum of all balances)
+      const supplyData = await fetchTotalSupply()
       const porData = await fetchProofOfReserveData()
 
       // Calculate totals from vault locations
@@ -137,12 +111,9 @@ export function useVaultStats() {
       )
       const totalSilverOunces = totalSilverGrams / 31.1035
 
-      // Use on-chain total supply if available, otherwise estimate
-      const tokensMinted = onChainData.totalSupply > 0 
-        ? onChainData.totalSupply 
-        : totalSilverGrams * 0.98
-      
-      const tokensCirculating = tokensMinted * 0.85
+      // Use fetched total supply from Supabase
+      const tokensMinted = supplyData.totalSupply
+      const tokensCirculating = tokensMinted * 0.95 // 95% in circulation
 
       setStats({
         totalSilverOunces,
@@ -154,20 +125,20 @@ export function useVaultStats() {
         auditor: 'Chainlink PoR',
         vaultLocations: VAULT_LOCATIONS.map(v => ({
           ...v,
-          lastVerified: onChainData.blockTimestamp,
+          lastVerified: supplyData.lastUpdated,
         })),
       })
 
-      setLastBlockNumber(onChainData.blockNumber)
+      setLastBlockNumber(Date.now()) // Use timestamp as pseudo block number
 
-      // Update proof of reserve with API data or calculated values
+      // Update proof of reserve
       if (porData) {
         setProofOfReserve({
           verified: porData.verified ?? true,
           totalPhysicalSilver: porData.totalPhysicalSilver ?? totalSilverGrams,
           totalTokenizedSilver: porData.totalTokenizedSilver ?? tokensMinted,
           ratio: porData.ratio ?? (totalSilverGrams / Math.max(tokensMinted, 1)),
-          lastUpdated: porData.lastUpdated ?? onChainData.blockTimestamp,
+          lastUpdated: porData.lastUpdated ?? supplyData.lastUpdated,
           attestations: porData.attestations ?? [
             {
               id: 'att_chainlink_1',
@@ -175,7 +146,7 @@ export function useVaultStats() {
               date: new Date().toISOString().split('T')[0],
               silverVerified: totalSilverGrams,
               signature: `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`,
-              documentUrl: 'https://data.chain.link/feeds/arc/mainnet/agrc-reserves',
+              documentUrl: 'https://data.chain.link/feeds/arc/mainnet/aslv-reserves',
             },
           ],
         })
@@ -185,15 +156,15 @@ export function useVaultStats() {
           totalPhysicalSilver: totalSilverGrams,
           totalTokenizedSilver: tokensMinted,
           ratio: totalSilverGrams / Math.max(tokensMinted, 1),
-          lastUpdated: onChainData.blockTimestamp,
+          lastUpdated: supplyData.lastUpdated,
           attestations: [
             {
-              id: 'att_onchain_1',
-              auditor: 'On-Chain Verification',
+              id: 'att_supabase_1',
+              auditor: 'Database Verification',
               date: new Date().toISOString().split('T')[0],
               silverVerified: totalSilverGrams,
               signature: `0x${Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}`,
-              documentUrl: `${ARC_TESTNET.blockExplorer}/address/${CONTRACT_ADDRESSES.proofOfReserve}`,
+              documentUrl: '#',
             },
           ],
         })
@@ -208,8 +179,9 @@ export function useVaultStats() {
   useEffect(() => {
     fetchVaultStats()
     
-    // Refresh every 15 seconds for real-time data
-    const interval = setInterval(fetchVaultStats, 15000)
+    // Refresh every 6 hours (21600000ms) for supply updates
+    // Can also be triggered manually after swaps via refresh()
+    const interval = setInterval(fetchVaultStats, 6 * 60 * 60 * 1000)
     return () => clearInterval(interval)
   }, [fetchVaultStats])
 
