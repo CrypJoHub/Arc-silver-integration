@@ -56,7 +56,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-gray-50`} suppressHydrationWarning>
+        <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-gray-50 overflow-x-hidden`} suppressHydrationWarning>
         <PrivyClientProvider>
           {children}
         </PrivyClientProvider>
