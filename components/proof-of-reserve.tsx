@@ -53,8 +53,8 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
 
       <CardContent className="p-6 space-y-6">
         {/* Main Verification Card */}
-        <div className="relative overflow-hidden rounded-xl border border-success/30 bg-gradient-to-br from-success/5 via-transparent to-primary/5 p-6">
-          <div className="absolute top-4 right-4">
+        <div className="relative overflow-hidden rounded-xl border border-success/30 bg-gradient-to-br from-success/5 via-transparent to-primary/5 p-4 sm:p-6">
+          <div className="absolute top-4 right-4 hidden sm:block">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10">
               <Lock className="h-8 w-8 text-success" />
             </div>
@@ -63,12 +63,12 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
           <div className="space-y-6">
             <div>
               <h3 className="text-lg font-semibold">Reserve Verification Status</h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground break-words">
                 Last updated: {new Date(proofOfReserve.lastUpdated).toLocaleString()}
               </p>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-3">
+            <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-3">
               {/* Physical Silver */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -115,18 +115,18 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
         </div>
 
         {/* Oracle Info */}
-        <div className="rounded-lg border border-border/50 bg-muted/20 p-4">
-          <div className="flex items-start gap-4">
+        <div className="rounded-lg border border-border/50 bg-muted/20 p-4 overflow-hidden">
+          <div className="flex flex-col sm:flex-row items-start gap-4">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10">
               <FileCheck className="h-5 w-5 text-accent" />
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0 w-full">
               <h4 className="font-medium">On-Chain Oracle</h4>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground break-words">
                 Reserve data is published on-chain via a Chainlink-compatible oracle. 
                 The oracle updates every 6 hours with the latest vault audit data.
               </p>
-              <div className="flex items-center gap-2 pt-2">
+              <div className="flex flex-wrap items-center gap-2 pt-2">
                 <code className="rounded bg-muted px-2 py-1 font-mono text-xs">
                   0x7a8b...c4d5
                 </code>
@@ -154,20 +154,20 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
             {proofOfReserve.attestations.map((attestation) => (
               <div 
                 key={attestation.id}
-                className="flex items-center justify-between rounded-lg border border-border/50 bg-muted/20 p-4"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-border/50 bg-muted/20 p-4"
               >
-                <div className="flex items-center gap-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-success/10">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success/10">
                     <CheckCircle2 className="h-5 w-5 text-success" />
                   </div>
-                  <div>
-                    <p className="font-medium">{attestation.auditor}</p>
-                    <p className="text-sm text-muted-foreground">
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{attestation.auditor}</p>
+                    <p className="text-sm text-muted-foreground truncate">
                       Verified {formatGrams(attestation.silverVerified)} on {attestation.date}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 pl-13 sm:pl-0">
                   <code className="hidden rounded bg-muted px-2 py-1 font-mono text-xs sm:block">
                     {attestation.signature.slice(0, 10)}...
                   </code>
@@ -183,7 +183,7 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
                       rel="noopener noreferrer"
                     >
                       <FileCheck className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">View Report</span>
+                      <span className="sm:inline">Report</span>
                     </a>
                   </Button>
                 </div>
@@ -195,12 +195,12 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
         {/* Verification Method */}
         <div className="rounded-lg border border-border/50 bg-muted/10 p-4 space-y-3">
           <h4 className="font-medium">How Verification Works</h4>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-3">
             <div className="flex items-start gap-3">
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
                 1
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium">Physical Audit</p>
                 <p className="text-xs text-muted-foreground">
                   Third-party auditors verify silver in each vault
@@ -211,7 +211,7 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
                 2
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium">Oracle Update</p>
                 <p className="text-xs text-muted-foreground">
                   Audit results are published to the on-chain oracle
@@ -222,7 +222,7 @@ export function ProofOfReserve({ proofOfReserve, stats }: ProofOfReserveProps) {
               <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/20 text-xs font-bold text-primary">
                 3
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm font-medium">Smart Contract</p>
                 <p className="text-xs text-muted-foreground">
                   Token minting is limited to verified reserves
