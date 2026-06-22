@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from 'next'
 import { JetBrains_Mono, Inter } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { PrivyClientProvider } from '@/components/providers/privy-provider'
-import { ThemeProvider } from '@/components/providers/theme-provider'
 import './globals.css'
 
 const jetbrainsMono = JetBrains_Mono({ 
@@ -57,12 +56,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-        <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-background overflow-x-hidden`} suppressHydrationWarning>
-        <ThemeProvider>
-          <PrivyClientProvider>
-            {children}
-          </PrivyClientProvider>
-        </ThemeProvider>
+        <body className={`${inter.variable} ${jetbrainsMono.variable} font-mono antialiased bg-gray-50 overflow-x-hidden`} suppressHydrationWarning>
+        <PrivyClientProvider>
+          {children}
+        </PrivyClientProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

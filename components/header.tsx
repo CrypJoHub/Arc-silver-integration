@@ -28,7 +28,6 @@ import {
 import type { WalletState } from '@/lib/types'
 import { ARC_TESTNET } from '@/lib/contracts'
 import type { DualWalletState } from '@/hooks/use-wallet'
-import { ThemeToggle } from '@/components/theme-toggle'
 
 interface HeaderProps {
   wallet: WalletState
@@ -262,8 +261,8 @@ export function Header({
           </Link>
         </nav>
 
-        {/* Wallet Connection & Theme Toggle */}
-        <div className="flex items-center gap-2 sm:gap-4">
+        {/* Wallet Connection */}
+        <div className="flex items-center gap-4">
           {wallet.connected ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -463,9 +462,6 @@ export function Header({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-
-          {/* Theme Toggle */}
-          <ThemeToggle />
 
           {/* Mobile menu button */}
           <Button
