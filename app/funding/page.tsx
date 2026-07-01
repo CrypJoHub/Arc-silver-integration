@@ -2,19 +2,22 @@
 
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, X } from 'lucide-react'
 import { useState } from 'react'
 
-const WALLET_ADDRESS = '0x1d54db8dad178ab0874761fd6e4026fe6b946404'
-const TRUNCATED_ADDRESS = '0x1d54...6404'
+const ETHEREUM_ADDRESS = '0x1d54db8dad178ab0874761fd6e4026fe6b946404'
+const ETHEREUM_TRUNCATED = '0x1d54...6404'
+const SOLANA_ADDRESS = '5uu7MDCXYQoWtGz62VBhpXXUMqSw95yss7rvRLrduKH3'
+const SOLANA_TRUNCATED = '5uu7M...duKH3'
 
 export default function FundingPage() {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
+  const [showContributeModal, setShowContributeModal] = useState(false)
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(WALLET_ADDRESS)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const copyToClipboard = (address: string, type: string) => {
+    navigator.clipboard.writeText(address)
+    setCopied(type)
+    setTimeout(() => setCopied(null), 2000)
   }
 
   return (
@@ -78,13 +81,13 @@ export default function FundingPage() {
                   <p className="text-sm text-gray-600">Send to</p>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <code className="font-mono text-sm sm:text-base font-medium text-gray-900">
-                      {TRUNCATED_ADDRESS}
+                      {ETHEREUM_TRUNCATED}
                     </code>
                     <button
-                      onClick={copyToClipboard}
+                      onClick={() => copyToClipboard(ETHEREUM_ADDRESS, 'ethereum')}
                       className="inline-flex items-center gap-2 px-3 py-1.5 text-xs uppercase tracking-wider font-medium text-gray-600 hover:text-gray-900 transition border border-gray-200 rounded"
                     >
-                      {copied ? (
+                      {copied === 'ethereum' ? (
                         <>
                           <Check className="h-3.5 w-3.5" />
                           Copied
@@ -100,13 +103,14 @@ export default function FundingPage() {
                 </div>
 
                 <Button 
+                  onClick={() => setShowContributeModal(true)}
                   className="w-full rounded-lg bg-gray-900 hover:bg-gray-800 text-white font-mono text-sm uppercase tracking-wider py-3"
                 >
                   Contribute
                 </Button>
 
                 <p className="text-xs text-gray-500">
-                  Accepts USDC and other stablecoins on Arc Network.
+                  Accepts ETH, stablecoins, or any other ERC-20 on Ethereum mainnet and Solana.
                 </p>
               </div>
             </div>
@@ -133,6 +137,76 @@ export default function FundingPage() {
           </div>
         </footer>
       </div>
+
+      {/* Contribute Modal */}
+      {showContributeModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 sm:p-8 space-y-6">
+            {/* Header */}
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-bold text-gray-900">Contribute</h2>
+              <button
+                onClick={() => setShowContributeModal(false)}
+                className="p-2 text-gray-500 hover:text-gray-700 transition"
+              >
+                <X className="h-5 w-5" />
+                <span className="sr-only">Close</span>
+              </button>
+            </div>
+
+            {/* Description */}
+            <p className="text-sm text-gray-600">
+              Accepts ETH, stablecoins, or any other ERC-20 on Ethereum mainnet and Solana.
+            </p>
+
+            {/* Ethereum Address */}
+            <div className="border-t border-gray-200 pt-6">
+              <p className="font-mono text-xs uppercase tracking-wider text-gray-500 mb-4">Ethereum Mainnet</p>
+              <div className="space-y-3">
+                <code className="block break-all font-mono text-sm text-gray-900 bg-gray-50 p-3 rounded border border-gray-200">
+                  {ETHEREUM_ADDRESS}
+                </code>
+                <button
+                  onClick={() => copyToClipboard(ETHEREUM_ADDRESS, 'ethereum')}
+                  className="w-full py-2.5 px-4 bg-gray-900 hover:bg-gray-800 text-white font-mono text-xs uppercase tracking-wider rounded transition"
+                >
+                  {copied === 'ethereum' ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Check className="h-4 w-4" />
+                      Copied
+                    </span>
+                  ) : (
+                    'Copy Address'
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Solana Address */}
+            <div className="border-t border-gray-200 pt-6">
+              <p className="font-mono text-xs uppercase tracking-wider text-gray-500 mb-4">Solana Network</p>
+              <div className="space-y-3">
+                <code className="block break-all font-mono text-sm text-gray-900 bg-gray-50 p-3 rounded border border-gray-200">
+                  {SOLANA_ADDRESS}
+                </code>
+                <button
+                  onClick={() => copyToClipboard(SOLANA_ADDRESS, 'solana')}
+                  className="w-full py-2.5 px-4 bg-gray-900 hover:bg-gray-800 text-white font-mono text-xs uppercase tracking-wider rounded transition"
+                >
+                  {copied === 'solana' ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Check className="h-4 w-4" />
+                      Copied
+                    </span>
+                  ) : (
+                    'Copy Address'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
