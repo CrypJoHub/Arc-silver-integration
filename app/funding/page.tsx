@@ -66,11 +66,7 @@ export default function FundingPage() {
                 </p>
               </div>
 
-              {/* Founder Info */}
-              <div className="mt-8 pt-8 border-t border-gray-200 space-y-2">
-                <p className="font-mono text-xs uppercase tracking-wider text-gray-500">Founder</p>
-                <p className="text-lg font-medium text-gray-900">Joshua Festus</p>
-              </div>
+
             </div>
 
             {/* Right Section - Contribution Box */}
@@ -151,6 +147,9 @@ export default function FundingPage() {
             <p className="font-mono text-xs uppercase tracking-wider text-gray-500">Supported by</p>
             <p className="text-2xl sm:text-3xl font-bold text-gray-900">
               Community · Partners · Investors
+            </p>
+            <p className="text-sm text-gray-500">
+              List will be updated
             </p>
           </div>
         </main>
