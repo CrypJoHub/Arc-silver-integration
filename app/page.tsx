@@ -102,10 +102,10 @@ export default function ArcSilverApp() {
           {/* Hero Section */}
           <section className="mb-8 sm:mb-12 lg:mb-16 text-center">
             <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6 lg:space-y-8">
-              <Link href="/funding">
+              <Link href="/funding" className="w-full sm:w-auto">
                 <Button 
                   variant="outline"
-                  className="rounded-full border-gray-200 hover:bg-gray-100 text-gray-700 transition-all"
+                  className="w-full sm:w-96 rounded-full border-gray-200 hover:bg-gray-100 text-gray-700 transition-all mb-4 sm:mb-6"
                 >
                   <span className="font-mono text-[10px] sm:text-xs uppercase tracking-wider">Funding</span>
                 </Button>
