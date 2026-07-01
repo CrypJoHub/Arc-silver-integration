@@ -76,9 +76,10 @@ export default function FundingPage() {
             {/* Right Section - Contribution Box */}
             <div className="lg:sticky lg:top-24">
               <div className="border border-gray-200 rounded-lg bg-white p-6 sm:p-8 space-y-6">
+                {/* Ethereum Address */}
                 <div>
                   <p className="font-mono text-xs uppercase tracking-wider text-gray-500 mb-3">Contribute</p>
-                  <p className="text-sm text-gray-600">Send to</p>
+                  <p className="text-sm text-gray-600">Ethereum Mainnet</p>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <code className="font-mono text-sm sm:text-base font-medium text-gray-900">
                       {ETHEREUM_TRUNCATED}
@@ -88,6 +89,32 @@ export default function FundingPage() {
                       className="inline-flex items-center gap-2 px-3 py-1.5 text-xs uppercase tracking-wider font-medium text-gray-600 hover:text-gray-900 transition border border-gray-200 rounded"
                     >
                       {copied === 'ethereum' ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Solana Address */}
+                <div className="border-t border-gray-200 pt-6">
+                  <p className="text-sm text-gray-600">Solana Network</p>
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <code className="font-mono text-sm sm:text-base font-medium text-gray-900">
+                      {SOLANA_TRUNCATED}
+                    </code>
+                    <button
+                      onClick={() => copyToClipboard(SOLANA_ADDRESS, 'solana')}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 text-xs uppercase tracking-wider font-medium text-gray-600 hover:text-gray-900 transition border border-gray-200 rounded"
+                    >
+                      {copied === 'solana' ? (
                         <>
                           <Check className="h-3.5 w-3.5" />
                           Copied
