@@ -102,11 +102,14 @@ export default function ArcSilverApp() {
           {/* Hero Section */}
           <section className="mb-8 sm:mb-12 lg:mb-16 text-center">
             <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6 lg:space-y-8">
-              <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white border border-gray-200 shadow-sm px-3 sm:px-5 py-2">
-                <Shield className="h-4 w-4 text-gray-900 flex-shrink-0" />
-                <span className="font-mono text-[10px] sm:text-xs uppercase tracking-wider text-gray-500">Architects Program</span>
-                <span className="font-mono text-[10px] sm:text-xs uppercase tracking-wider text-lime-600 font-medium">Silver-Standard</span>
-              </div>
+              <Link href="/funding" className="w-full sm:w-auto">
+                <Button 
+                  variant="outline"
+                  className="w-full sm:w-96 rounded-full border-gray-200 hover:bg-gray-100 text-gray-700 transition-all mb-4 sm:mb-6"
+                >
+                  <span className="font-mono text-[10px] sm:text-xs uppercase tracking-wider">Funding</span>
+                </Button>
+              </Link>
               
               <h1 className="font-sans text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-gray-900 text-balance px-2">
                 Bridge Silver to the{' '}
@@ -281,7 +284,6 @@ export default function ArcSilverApp() {
 
             <div className="mt-6 sm:mt-8 text-center font-mono text-[9px] sm:text-[10px] uppercase tracking-widest text-gray-400 px-4">
               <p>Powered by Circle CCTP / Arc Network</p>
-              <p className="mt-1">Architects Program Level 5 Submission</p>
             </div>
             
             {/* X (Twitter) Button */}
